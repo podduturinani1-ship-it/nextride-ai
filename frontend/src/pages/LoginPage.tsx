@@ -49,18 +49,6 @@ export function LoginPage() {
     }
   }
 
-  const fillDemo = (targetRole: UserRole) => {
-    setRole(targetRole)
-    setErrorMsg(null)
-    if (targetRole === 'passenger') {
-      setEmail('passenger@nextride.demo')
-      setPassword('DemoPass123')
-    } else {
-      setEmail('driver@nextride.demo')
-      setPassword('DemoDriver123')
-    }
-  }
-
   return (
     <div className="mx-auto flex min-h-[calc(100vh-120px)] max-w-md items-center px-4 py-10">
       <div className="w-full rounded-2xl border border-white/[0.08] bg-[#19191b] p-6">
@@ -106,7 +94,7 @@ export function LoginPage() {
           <Input
             label="Email address"
             type="email"
-            placeholder={role === 'driver' ? 'driver@nextride.demo' : 'you@example.com'}
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             leftIcon={<Mail className="h-4 w-4" strokeWidth={1.5} />}
@@ -128,26 +116,6 @@ export function LoginPage() {
             Sign in as {role === 'driver' ? 'Driver' : 'Passenger'}
           </Button>
         </form>
-
-        <div className="mt-5 rounded-xl border border-dashed border-white/[0.1] bg-[#141415] p-3.5">
-          <p className="text-xs font-medium text-[#85858b]">Quick demo accounts</p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemo('passenger')}
-              className="h-9 rounded-[8px] border border-white/[0.08] bg-[#232325] px-2.5 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
-            >
-              Fill Passenger
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo('driver')}
-              className="h-9 rounded-[8px] border border-white/[0.08] bg-[#232325] px-2.5 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
-            >
-              Fill Economy Driver
-            </button>
-          </div>
-        </div>
 
         <p className="mt-5 text-center text-sm text-[#85858b]">
           New to NextRide AI?{' '}

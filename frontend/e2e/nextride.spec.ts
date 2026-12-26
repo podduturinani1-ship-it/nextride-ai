@@ -111,7 +111,8 @@ test.describe('NextRide AI Unified UI — Direct Ride & Regression E2E', () => {
 
       // Redirected to login
       await expect(pPage).toHaveURL(/\/login/)
-      await pPage.getByRole('button', { name: 'Fill Passenger' }).click()
+      await pPage.getByLabel('Email address').fill('passenger@nextride.demo')
+      await pPage.getByLabel('Password').fill('DemoPass123')
       await pPage.getByRole('button', { name: 'Sign in as Passenger' }).click()
 
       // Redirected back to /ride with pickup/destination restored AND journey options loaded!
@@ -134,7 +135,8 @@ test.describe('NextRide AI Unified UI — Direct Ride & Regression E2E', () => {
 
       // Driver logs in in a SEPARATE browser context
       await dPage.goto('/login?role=driver')
-      await dPage.getByRole('button', { name: 'Fill Economy Driver' }).click()
+      await dPage.getByLabel('Email address').fill('driver@nextride.demo')
+      await dPage.getByLabel('Password').fill('DemoDriver123')
       await dPage.getByRole('button', { name: 'Sign in as Driver' }).click()
       await expect(dPage).toHaveURL(/\/driver/)
 
