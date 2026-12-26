@@ -1,0 +1,130 @@
+"""Document builders and strict privacy-preserving sanitizers."""
+
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def mask_phone(phone: Optional[str]) -> Optional[str]:
+    if not phone:
+        return None
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if len(digits) < 4:
+        return "****"
+    return f"******{digits[-4:]}"
+
+
+def sanitize_user_self(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """Full profile returned ONLY to the authenticated passenger themselves."""
+    return {
+        "id": doc["_id"],
+        "role": doc["role"],
+        "name": doc["name"],
+        "email": doc["email"],
+        "phone": doc.get("phone", ""),
+        "saved_locations": doc.get("saved_locations", []),
+        "created_at": doc.get("created_at"),
+    }
+
+
+def sanitize_driver_self(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """Full profile returned ONLY to the authenticated driver themselves."""
+    return {
+        "id": doc["_id"],
+        "role": "driver",
+        "name": doc["name"],
+        "email": doc["email"],
+        "phone": doc.get("phone", ""),
+        "vehicle_type": doc["vehicle_type"],
+        "vehicle_model": doc.get("vehicle_model", ""),
+        "vehicle_plate": doc.get("vehicle_plate", ""),
+        "is_online": bool(doc.get("is_online", False)),
+        "current_location": doc.get("current_location"),
+        "rating": doc.get("rating", 4.8),
+        "total_trips": doc.get("total_trips", 0),
+        "total_earnings": round(float(doc.get("total_earnings", 0.0)), 2),
+        "created_at": doc.get("created_at"),
+    }
+
+
+def sanitize_driver_for_passenger(
+    doc: Optional[Dict[str, Any]],
+    reveal_contact: bool = False,
+    share_location: bool = True,
+) -> Optional[Dict[str, Any]]:
+    """Public/assigned driver card shown to passengers. Never exposes email, earnings, or password."""
+    if not doc:
+        return None
+    return {
+        "id": doc["_id"],
+        "name": doc["name"],
+        "vehicle_type": doc["vehicle_type"],
+        "vehicle_model": doc.get("vehicle_model", ""),
+        "vehicle_plate": doc.get("vehicle_plate", ""),
+        "rating": doc.get("rating", 4.8),
+        "current_location": doc.get("current_location") if share_location else None,
+        # Only reveal masked contact once accepted or in progress
+        "phone_masked": mask_phone(doc.get("phone")) if reveal_contact else None,
+    }
+
+
+def sanitize_passenger_for_driver(doc: Optional[Dict[str, Any]], reveal_contact: bool = False) -> Optional[Dict[str, Any]]:
+    """Minimal passenger info shown to a driver. Never exposes email or saved addresses."""
+    if not doc:
+        return None
+    return {
+        "id": doc["_id"],
+        "name": doc["name"].split(" ")[0] if doc.get("name") else "Passenger",
+        "phone_masked": mask_phone(doc.get("phone")) if reveal_contact else None,
+    }
+
+
+def sanitize_booking(
+    booking: Dict[str, Any],
+    viewer_role: str,
+    passenger_doc: Optional[Dict[str, Any]] = None,
+    driver_doc: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Role-aware booking serializer enforcing data minimization."""
+    reveal_contact = booking.get("status") in ("accepted", "in_progress")
+    # Stop sharing driver's live coordinates once a ride is completed or cancelled.
+    share_location = booking.get("status") in ("assigned", "accepted", "in_progress")
+    payload = {
+        "id": booking["_id"],
+        "booking_code": booking["booking_code"],
+        "trip_type": booking.get("trip_type", "standard"),
+        "journey_id": booking.get("journey_id"),
+        "segment_role": booking.get("segment_role"),
+        "status": booking["status"],
+        "category": booking["category"],
+        "pickup": booking["pickup"],
+        "destination": booking["destination"],
+        "distance_km": booking["distance_km"],
+        "duration_min": booking["duration_min"],
+        "route_source": booking.get("route_source", "estimated"),
+        "fare_estimated": booking["fare_estimated"],
+        "fare_final": booking.get("fare_final"),
+        "currency": booking.get("currency", "INR"),
+        "assignment_mode": booking.get("assignment_mode", "simulated_local_pool"),
+        "fare_is_simulated": True,
+        "status_history": booking.get("status_history", []),
+        "created_at": booking.get("created_at"),
+        "updated_at": booking.get("updated_at"),
+        "completed_at": booking.get("completed_at"),
+        "cancelled_at": booking.get("cancelled_at"),
+        "cancel_reason": booking.get("cancel_reason"),
+        "segments": booking.get("segments", []),  # Reserved for future multimodal/two-stage trips
+    }
+    if viewer_role == "passenger":
+        payload["driver"] = sanitize_driver_for_passenger(
+            driver_doc,
+            reveal_contact=reveal_contact,
+            share_location=share_location,
+        )
+    elif viewer_role == "driver":
+        payload["passenger"] = sanitize_passenger_for_driver(passenger_doc, reveal_contact=reveal_contact)
+        # Do not leak driver-rejection list back to driver views needlessly
+    return payload
