@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  ArrowRight,
   Bike,
   Car,
   CarFront,
@@ -12,8 +13,10 @@ import {
   Split,
   TrainFront,
 } from 'lucide-react'
+import { usePassengerActiveRide } from '../context/PassengerActiveRideContext'
+import { useToast } from '../context/ToastContext'
 import { metroApi } from '../services/metroApi'
-import { passengerApi } from '../services/rideApi'
+import { passengerApi, rideApi } from '../services/rideApi'
 import { twoStageApi } from '../services/twoStageApi'
 import type { Booking, LocationPoint, RideCategoryId } from '../types'
 import type { Journey } from '../types/metro'
@@ -98,8 +101,30 @@ function shortTime(iso: string): string {
   return d.toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit' })
 }
 
+function isItemCancellable(item: ActivityItem): boolean {
+  if (item.kind === 'direct') {
+    return (
+      item.raw.status === 'requested' ||
+      item.raw.status === 'assigned' ||
+      item.raw.status === 'accepted'
+    )
+  }
+  if (item.kind === 'metro') {
+    return (
+      item.statusGroup === 'active' &&
+      item.raw.status !== 'last_mile_in_progress'
+    )
+  }
+  return (
+    item.statusGroup === 'active' &&
+    item.raw.status !== 'second_stage_in_progress'
+  )
+}
+
 export function ActivityPage() {
   const navigate = useNavigate()
+  const { showToast } = useToast()
+  const { refreshActiveRide } = usePassengerActiveRide()
   const [filter, setFilter] = useState<FilterKey>('all')
   const [directRides, setDirectRides] = useState<Booking[]>([])
   const [metroJourneys, setMetroJourneys] = useState<Journey[]>([])
@@ -107,21 +132,31 @@ export function ActivityPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<ActivityItem | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<ActivityItem | null>(null)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const cancellingRef = useRef(false)
+
+  const loadActivity = useCallback(async () => {
+    try {
+      const [r, m, t] = await Promise.all([
+        passengerApi.rides(),
+        metroApi.listJourneys().catch(() => ({ active_journey: null, journeys: [] })),
+        twoStageApi.listJourneys().catch(() => ({ active_journey: null, journeys: [] })),
+      ])
+      setDirectRides(r.rides)
+      setMetroJourneys(m.journeys || [])
+      setTwoStageJourneys(t.journeys || [])
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load activity')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    Promise.all([
-      passengerApi.rides(),
-      metroApi.listJourneys().catch(() => ({ active_journey: null, journeys: [] })),
-      twoStageApi.listJourneys().catch(() => ({ active_journey: null, journeys: [] })),
-    ])
-      .then(([r, m, t]) => {
-        setDirectRides(r.rides)
-        setMetroJourneys(m.journeys || [])
-        setTwoStageJourneys(t.journeys || [])
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load activity'))
-      .finally(() => setLoading(false))
-  }, [])
+    void loadActivity()
+  }, [loadActivity])
 
   const items = useMemo<ActivityItem[]>(() => {
     const out: ActivityItem[] = []
@@ -208,6 +243,68 @@ export function ActivityPage() {
         },
       },
     })
+  }
+
+  const handleOpenActiveRide = (item: ActivityItem) => {
+    setSelected(null)
+    if (item.kind === 'direct') {
+      navigate(`/ride/active/${item.id}`, { state: { activeRide: item.raw } })
+    } else if (item.kind === 'metro') {
+      navigate('/ride/active', { state: { activeJourney: item.raw } })
+    } else {
+      navigate('/ride/active', { state: { activeTwoStage: item.raw } })
+    }
+  }
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget || cancellingRef.current) return
+    cancellingRef.current = true
+    setCancellingId(cancelTarget.id)
+    try {
+      if (cancelTarget.kind === 'direct') {
+        const res = await rideApi.cancel(cancelTarget.id, 'Cancelled by passenger')
+        setDirectRides((prev) =>
+          prev.map((r) => (r.id === cancelTarget.id ? res.booking : r))
+        )
+        setSelected((prev) =>
+          prev && prev.kind === 'direct' && prev.id === cancelTarget.id
+            ? { ...prev, statusGroup: 'cancelled', raw: res.booking }
+            : prev
+        )
+      } else if (cancelTarget.kind === 'metro') {
+        const res = await metroApi.cancelJourney(cancelTarget.id, 'Cancelled by passenger')
+        setMetroJourneys((prev) =>
+          prev.map((j) => (j.id === cancelTarget.id ? res.journey : j))
+        )
+        setSelected((prev) =>
+          prev && prev.kind === 'metro' && prev.id === cancelTarget.id
+            ? { ...prev, statusGroup: 'cancelled', raw: res.journey }
+            : prev
+        )
+      } else {
+        const res = await twoStageApi.cancelJourney(cancelTarget.id, 'Cancelled by passenger')
+        setTwoStageJourneys((prev) =>
+          prev.map((t) => (t.id === cancelTarget.id ? res.journey : t))
+        )
+        setSelected((prev) =>
+          prev && prev.kind === 'two_stage' && prev.id === cancelTarget.id
+            ? { ...prev, statusGroup: 'cancelled', raw: res.journey }
+            : prev
+        )
+      }
+      setCancelTarget(null)
+      await refreshActiveRide()
+      showToast(
+        cancelTarget.kind === 'direct' ? 'Ride cancelled.' : 'Journey cancelled.',
+        'info'
+      )
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to cancel booking.', 'error')
+      await loadActivity()
+    } finally {
+      cancellingRef.current = false
+      setCancellingId(null)
+    }
   }
 
   return (
@@ -334,14 +431,35 @@ export function ActivityPage() {
                     </button>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => handleRebook(item)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Rebook
-                      </button>
+                      {item.statusGroup === 'active' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenActiveRide(item)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-colors hover:bg-white"
+                        >
+                          View active ride
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleRebook(item)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          Rebook
+                        </button>
+                      )}
+                      {isItemCancellable(item) && (
+                        <button
+                          type="button"
+                          disabled={cancellingId === item.id}
+                          onClick={() => setCancelTarget(item)}
+                          className="inline-flex h-8 items-center rounded-[8px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f09b9e] transition-colors hover:bg-[#e5484d]/20 disabled:opacity-50"
+                        >
+                          {item.kind === 'direct' ? 'Cancel ride' : 'Cancel journey'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setSelected(item)}
@@ -483,12 +601,66 @@ export function ActivityPage() {
               </div>
             )}
 
-            <Button fullWidth onClick={() => handleRebook(selected)}>
-              <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
-              Rebook this trip
-            </Button>
+            <div className="flex flex-col gap-2">
+              {selected.statusGroup === 'active' ? (
+                <Button fullWidth onClick={() => handleOpenActiveRide(selected)}>
+                  View active ride
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                </Button>
+              ) : (
+                <Button fullWidth onClick={() => handleRebook(selected)}>
+                  <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
+                  Rebook this trip
+                </Button>
+              )}
+              {isItemCancellable(selected) && (
+                <Button
+                  variant="danger"
+                  fullWidth
+                  loading={cancellingId === selected.id}
+                  disabled={cancellingId === selected.id}
+                  onClick={() => setCancelTarget(selected)}
+                >
+                  {selected.kind === 'direct' ? 'Cancel ride' : 'Cancel journey'}
+                </Button>
+              )}
+            </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={Boolean(cancelTarget)}
+        onClose={() => {
+          if (!cancellingRef.current) setCancelTarget(null)
+        }}
+        title={
+          cancelTarget?.kind === 'direct' ? 'Cancel this ride?' : 'Cancel this journey?'
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#a1a1a6]">
+            {cancelTarget?.kind === 'direct'
+              ? 'This will stop driver matching and cancel your ride booking.'
+              : 'This will cancel the journey and any linked legs that have not yet started.'}
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              variant="secondary"
+              disabled={Boolean(cancellingId)}
+              onClick={() => setCancelTarget(null)}
+            >
+              Keep {cancelTarget?.kind === 'direct' ? 'ride' : 'journey'}
+            </Button>
+            <Button
+              variant="danger"
+              loading={Boolean(cancellingId)}
+              onClick={handleConfirmCancel}
+            >
+              Confirm cancel
+            </Button>
+          </div>
+        </div>
       </Modal>
     </PassengerAppShell>
   )

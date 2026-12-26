@@ -5,6 +5,7 @@ import type {
   DriverUser,
   FareEstimateResponse,
   LocationPoint,
+  NearbyDriversResponse,
   PassengerUser,
   RideCategoryId,
   SavedLocation,
@@ -71,6 +72,21 @@ export const passengerApi = {
 
   rides: () =>
     apiRequest<{ rides: Booking[]; active_ride: Booking | null }>('/passengers/rides'),
+
+  nearbyDrivers: (
+    lat: number,
+    lng: number,
+    category?: RideCategoryId,
+    radiusKm = 10
+  ) => {
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lng: String(lng),
+      radius_km: String(radiusKm),
+    })
+    if (category) params.set('category', category)
+    return apiRequest<NearbyDriversResponse>(`/drivers/nearby?${params.toString()}`)
+  },
 }
 
 export const driverApi = {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Car, Loader2, RefreshCw } from 'lucide-react'
 import { UnifiedBookingPanel } from '../components/booking/UnifiedBookingPanel'
 import { ActiveRideCard } from '../components/booking/ActiveRideCard'
 import { ActiveJourneyTracker } from '../components/metro/ActiveJourneyTracker'
@@ -8,8 +8,10 @@ import { ActiveTwoStageTracker } from '../components/twoStage/ActiveTwoStageTrac
 import { LocationSelectionMap } from '../components/map/LocationSelectionMap'
 import { PassengerAppShell } from '../components/layout/PassengerAppShell'
 import { RideMap } from '../components/map/RideMap'
-import { StatusBanner } from '../components/common/Feedback'
+import { Button } from '../components/common/Button'
+import { EmptyState, StatusBanner } from '../components/common/Feedback'
 import { useAuth } from '../context/AuthContext'
+import { usePassengerActiveRide } from '../context/PassengerActiveRideContext'
 import { useToast } from '../context/ToastContext'
 import { locationApi } from '../services/locationApi'
 import { metroApi } from '../services/metroApi'
@@ -25,15 +27,29 @@ import {
   SERVICE_AREA_MESSAGE,
   isInHyderabadServiceArea,
 } from '../utils/serviceArea'
-import type { Booking, LocationPoint, RideCategoryId, RouteInfo } from '../types'
+import type {
+  Booking,
+  LocationPoint,
+  NearbyDriversResponse,
+  RideCategoryId,
+  RouteInfo,
+} from '../types'
 import type { Journey, MetroPlanOption } from '../types/metro'
 import type { TwoStageJourney, TwoStagePlanOption } from '../types/twoStage'
 
 export function PassengerDashboard() {
   const { user } = useAuth()
+  const {
+    setActiveRide: setCtxActiveRide,
+    setActiveJourney: setCtxActiveJourney,
+    setActiveTwoStage: setCtxActiveTwoStage,
+  } = usePassengerActiveRide()
   const { showToast } = useToast()
   const location = useLocation()
+  const navigate = useNavigate()
+  const { bookingId: routeBookingId } = useParams<{ bookingId?: string }>()
   const [searchParams] = useSearchParams()
+  const isActiveRoute = location.pathname.startsWith('/ride/active')
 
   const requestedMode: UnifiedJourneyMode =
     searchParams.get('mode') === 'metro'
@@ -66,6 +82,7 @@ export function PassengerDashboard() {
   const [activeRide, setActiveRide] = useState<Booking | null>(null)
   const [activeJourney, setActiveJourney] = useState<Journey | null>(null)
   const [activeTwoStage, setActiveTwoStage] = useState<TwoStageJourney | null>(null)
+  const [nearbyInfo, setNearbyInfo] = useState<NearbyDriversResponse | null>(null)
   const [loadingRide, setLoadingRide] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [journeyBusy, setJourneyBusy] = useState<string | null>(null)
@@ -79,6 +96,20 @@ export function PassengerDashboard() {
   const lastTwoStageStatusRef = useRef<string | null>(null)
   const didRestoreRef = useRef(false)
   const pollFailuresRef = useRef(0)
+  const cancellingRef = useRef(false)
+
+  // Keep global banner context synchronized with local tracker state
+  useEffect(() => {
+    setCtxActiveRide(activeRide)
+  }, [activeRide, setCtxActiveRide])
+
+  useEffect(() => {
+    setCtxActiveJourney(activeJourney)
+  }, [activeJourney, setCtxActiveJourney])
+
+  useEffect(() => {
+    setCtxActiveTwoStage(activeTwoStage)
+  }, [activeTwoStage, setCtxActiveTwoStage])
 
   // Restore guest draft booking or HomePage handoff (once)
   useEffect(() => {
@@ -138,6 +169,26 @@ export function PassengerDashboard() {
     if (!user || user.role !== 'passenger') return
     if (showSpinner) setLoadingRide(true)
     try {
+      // If navigated directly to /ride/active/:bookingId, fetch that specific booking (ownership enforced server-side)
+      if (routeBookingId) {
+        try {
+          const bkRes = await rideApi.getById(routeBookingId)
+          setActiveRide(bkRes.booking)
+          setActiveJourney(null)
+          setActiveTwoStage(null)
+          lastStatusRef.current = bkRes.booking.status
+          setPickup(bkRes.booking.pickup)
+          setDestination(bkRes.booking.destination)
+          updateActiveDirectRoute(bkRes.booking)
+          setPollError(null)
+          return
+        } catch (err) {
+          setPollError(
+            err instanceof Error ? err.message : 'Unable to load the requested booking.'
+          )
+        }
+      }
+
       const [rideRes, journeyRes, tsRes] = await Promise.all([
         passengerApi.rides(),
         metroApi.listJourneys(),
@@ -172,11 +223,82 @@ export function PassengerDashboard() {
     } finally {
       if (showSpinner) setLoadingRide(false)
     }
-  }, [user, updateActiveDirectRoute])
+  }, [user, routeBookingId, updateActiveDirectRoute])
 
   useEffect(() => {
-    void loadActiveState(true)
-  }, [loadActiveState])
+    // Hydrate immediately from router state after booking to avoid a flash
+    const navState = location.state as {
+      activeRide?: Booking
+      activeJourney?: Journey
+      activeTwoStage?: TwoStageJourney
+    } | null
+    if (navState?.activeRide) {
+      setActiveRide(navState.activeRide)
+      lastStatusRef.current = navState.activeRide.status
+      setPickup(navState.activeRide.pickup)
+      setDestination(navState.activeRide.destination)
+      updateActiveDirectRoute(navState.activeRide)
+    } else if (navState?.activeJourney) {
+      setActiveJourney(navState.activeJourney)
+      lastJourneyStatusRef.current = navState.activeJourney.status
+      setPickup(navState.activeJourney.pickup)
+      setDestination(navState.activeJourney.destination)
+      setMetroPlan(navState.activeJourney.plan)
+    } else if (navState?.activeTwoStage) {
+      setActiveTwoStage(navState.activeTwoStage)
+      lastTwoStageStatusRef.current = navState.activeTwoStage.status
+      setPickup(navState.activeTwoStage.pickup)
+      setDestination(navState.activeTwoStage.destination)
+      setTwoStagePlan(navState.activeTwoStage.plan)
+    }
+    void loadActiveState(!(navState?.activeRide || navState?.activeJourney || navState?.activeTwoStage))
+  }, [loadActiveState, location.state, updateActiveDirectRoute])
+
+  // Poll verified live-GPS nearby drivers ONLY while searching for a direct ride driver
+  const activePickupLat = activeRide?.pickup.lat
+  const activePickupLng = activeRide?.pickup.lng
+  const activeRideCat = activeRide?.category
+  useEffect(() => {
+    if (!user || user.role !== 'passenger') {
+      setNearbyInfo(null)
+      return
+    }
+    if (activeJourney || activeTwoStage) {
+      setNearbyInfo(null)
+      return
+    }
+    if (
+      !activeRide ||
+      (activeRide.status !== 'requested' && activeRide.status !== 'assigned') ||
+      activePickupLat === undefined ||
+      activePickupLng === undefined
+    ) {
+      setNearbyInfo(null)
+      return
+    }
+
+    let cancelled = false
+    const fetchNearby = async () => {
+      if (document.hidden) return
+      try {
+        const res = await passengerApi.nearbyDrivers(
+          activePickupLat,
+          activePickupLng,
+          activeRideCat,
+          10
+        )
+        if (!cancelled) setNearbyInfo(res)
+      } catch {
+        // Keep last known counts silently
+      }
+    }
+    void fetchNearby()
+    const timer = window.setInterval(fetchNearby, 8000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [user, activeJourney, activeTwoStage, activeRide?.id, activeRide?.status, activePickupLat, activePickupLng, activeRideCat])
 
   // Poll direct ride status every 4s
   const activeRideId = activeRide?.id
@@ -332,15 +454,19 @@ export function PassengerDashboard() {
   }
 
   const handleCancelRide = async () => {
-    if (!activeRide) return
+    if (!activeRide || cancellingRef.current) return
+    cancellingRef.current = true
     setCancelling(true)
     try {
       const res = await rideApi.cancel(activeRide.id, 'Cancelled by passenger')
+      lastStatusRef.current = res.booking.status
       setActiveRide(res.booking)
+      setNearbyInfo(null)
       showToast('Ride cancelled.', 'info')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to cancel ride.', 'error')
     } finally {
+      cancellingRef.current = false
       setCancelling(false)
     }
   }
@@ -385,7 +511,9 @@ export function PassengerDashboard() {
     setActiveRide(null)
     setActiveJourney(null)
     setActiveTwoStage(null)
+    setNearbyInfo(null)
     lastRouteRideIdRef.current = null
+    lastRouteOriginRef.current = null
     lastStatusRef.current = null
     lastJourneyStatusRef.current = null
     lastTwoStageStatusRef.current = null
@@ -397,6 +525,9 @@ export function PassengerDashboard() {
     setAutoLoadOptions(false)
     setPollError(null)
     setActiveField('pickup')
+    if (isActiveRoute) {
+      navigate('/ride', { replace: true })
+    }
   }
 
   const hasActiveFlow = Boolean(
@@ -438,34 +569,49 @@ export function PassengerDashboard() {
     }
   }
 
-  // Show ONLY the currently active leg's assigned driver coordinates (never after completion/cancellation,
-  // and never attributing a Stage 1 or first-mile driver to the Metro or Stage 2 segment).
+  // Show ONLY the currently active leg's VERIFIED LIVE GPS driver coordinates on the map.
+  // Never plot simulated seed locations as real moving cars, never show after completion/cancellation,
+  // and never attribute a Stage 1 or first-mile driver to the Metro or Stage 2 segment.
+  const isVerifiedLiveDriverLoc = (
+    loc?: { lat?: number; lng?: number; source?: string; label?: string } | null
+  ) => {
+    if (!loc || loc.lat == null || loc.lng == null) return false
+    if (loc.source !== 'gps') return false
+    if ((loc.label || '').toLowerCase().includes('(simulated)')) return false
+    return true
+  }
+
   const activeDriverLoc = (() => {
     if (activeTwoStage) {
       const st = activeTwoStage.status
       if (st === 'completed' || st === 'cancelled' || st === 'allocation_failed') return null
-      if (
+      const loc =
         st === 'first_stage_completed' ||
         st === 'at_intermediate_point' ||
         st === 'second_stage_ready' ||
         st === 'second_stage_in_progress'
-      ) {
-        return activeTwoStage.stage_2_booking?.driver?.current_location || null
-      }
-      return activeTwoStage.stage_1_booking?.driver?.current_location || null
+          ? activeTwoStage.stage_2_booking?.driver?.current_location
+          : activeTwoStage.stage_1_booking?.driver?.current_location
+      return isVerifiedLiveDriverLoc(loc) ? loc! : null
     }
     if (activeJourney) {
       const st = activeJourney.status
-      if (st === 'last_mile_assigned' || st === 'last_mile_in_progress') {
-        return activeJourney.last_mile_booking?.driver?.current_location || null
-      }
-      if (st === 'first_mile_assigned' || st === 'first_mile_in_progress') {
-        return activeJourney.first_mile_booking?.driver?.current_location || null
-      }
-      return null
+      const loc =
+        st === 'last_mile_assigned' || st === 'last_mile_in_progress'
+          ? activeJourney.last_mile_booking?.driver?.current_location
+          : st === 'first_mile_assigned' || st === 'first_mile_in_progress'
+            ? activeJourney.first_mile_booking?.driver?.current_location
+            : null
+      return isVerifiedLiveDriverLoc(loc) ? loc! : null
     }
-    if (activeRide && (activeRide.status === 'assigned' || activeRide.status === 'accepted' || activeRide.status === 'in_progress')) {
-      return activeRide.driver?.current_location || null
+    if (
+      activeRide &&
+      (activeRide.status === 'assigned' ||
+        activeRide.status === 'accepted' ||
+        activeRide.status === 'in_progress')
+    ) {
+      const loc = activeRide.driver?.current_location
+      return isVerifiedLiveDriverLoc(loc) ? loc! : null
     }
     return null
   })()
@@ -501,7 +647,7 @@ export function PassengerDashboard() {
         )}
 
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-          <div className="min-w-0 space-y-4 lg:col-span-5">
+          <div className={`min-w-0 space-y-4 lg:col-span-5 ${hasActiveFlow || isActiveRoute ? 'order-2 lg:order-1' : ''}`}>
             {loadingRide ? (
               <div className="flex h-72 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#19191b]">
                 <Loader2 className="h-5 w-5 animate-spin text-[#85858b]" strokeWidth={1.5} />
@@ -616,11 +762,28 @@ export function PassengerDashboard() {
                 <ActiveRideCard
                   booking={activeRide}
                   liveRoute={route && !route.is_fallback ? route : null}
+                  nearbyInfo={nearbyInfo}
                   onCancel={handleCancelRide}
                   cancelling={cancelling}
                   onBookAnother={handleBookAnother}
                 />
               </>
+            ) : isActiveRoute ? (
+              <EmptyState
+                icon={<Car className="h-5 w-5" strokeWidth={1.5} />}
+                title="No active ride"
+                description="You don't have an active ride right now. Plan a new trip or check your past trips in Activity."
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Link to="/ride">
+                      <Button>Plan a ride</Button>
+                    </Link>
+                    <Link to="/activity">
+                      <Button variant="secondary">View Activity</Button>
+                    </Link>
+                  </div>
+                }
+              />
             ) : (
               <UnifiedBookingPanel
                 pickup={pickup}
@@ -641,16 +804,28 @@ export function PassengerDashboard() {
                   setActiveRide(bk)
                   updateActiveDirectRoute(bk)
                   setAutoLoadOptions(false)
+                  navigate(`/ride/active/${bk.id}`, {
+                    replace: true,
+                    state: { activeRide: bk },
+                  })
                 }}
                 onMetroBooked={(jrn) => {
                   lastJourneyStatusRef.current = jrn.status
                   setActiveJourney(jrn)
                   setMetroPlan(jrn.plan)
+                  navigate('/ride/active', {
+                    replace: true,
+                    state: { activeJourney: jrn },
+                  })
                 }}
                 onTwoStageBooked={(jrn) => {
                   lastTwoStageStatusRef.current = jrn.status
                   setActiveTwoStage(jrn)
                   setTwoStagePlan(jrn.plan)
+                  navigate('/ride/active', {
+                    replace: true,
+                    state: { activeTwoStage: jrn },
+                  })
                 }}
                 initialJourneyMode={restoredMode}
                 initialCategory={restoredCategory}
@@ -659,7 +834,7 @@ export function PassengerDashboard() {
             )}
           </div>
 
-          <div className="min-w-0 lg:col-span-7">
+          <div className={`min-w-0 lg:col-span-7 ${hasActiveFlow || isActiveRoute ? 'order-1 lg:order-2' : ''}`}>
             <RideMap
               pickup={
                 activeTwoStage
@@ -681,6 +856,12 @@ export function PassengerDashboard() {
               }
               currentLocation={currentGps}
               driverLocation={activeDriverLoc}
+              nearbyDrivers={
+                activeRide &&
+                (activeRide.status === 'requested' || activeRide.status === 'assigned')
+                  ? nearbyInfo?.drivers
+                  : undefined
+              }
               routeCoordinates={
                 metroPlan || twoStagePlan
                   ? undefined

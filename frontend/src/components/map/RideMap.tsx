@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { LocateFixed, Maximize2, Minimize2 } from 'lucide-react'
-import type { LocationPoint } from '../../types'
+import type { LocationPoint, NearbyDriver } from '../../types'
 import type { MetroPlanOption } from '../../types/metro'
 import type { TwoStagePlanOption } from '../../types/twoStage'
 import { isInHyderabadServiceArea } from '../../utils/serviceArea'
@@ -10,6 +10,7 @@ import {
   createDestinationIcon,
   createDriverIcon,
   createHubIcon,
+  createNearbyVehicleIcon,
   createPickupIcon,
   createStationIcon,
 } from './mapIcons'
@@ -19,6 +20,7 @@ interface RideMapProps {
   destination?: LocationPoint | null
   currentLocation?: { lat: number; lng: number; accuracy?: number } | null
   driverLocation?: { lat: number; lng: number; label?: string } | null
+  nearbyDrivers?: NearbyDriver[]
   routeCoordinates?: [number, number][]
   isFallbackRoute?: boolean
   metroPlan?: MetroPlanOption | null
@@ -41,6 +43,7 @@ export function RideMap({
   destination,
   currentLocation = null,
   driverLocation,
+  nearbyDrivers,
   routeCoordinates,
   isFallbackRoute = false,
   metroPlan = null,
@@ -62,6 +65,7 @@ export function RideMap({
   const driverMarkerRef = useRef<L.Marker | null>(null)
   const routeLineRef = useRef<L.Polyline | null>(null)
   const overlayLayerRef = useRef<L.LayerGroup | null>(null)
+  const nearbyLayerRef = useRef<L.LayerGroup | null>(null)
   const lastBoundsKeyRef = useRef<string>('')
   const latestBoundsRef = useRef<L.LatLngBounds | null>(null)
   const initialCenterRef = useRef<[number, number]>(defaultCenter)
@@ -99,6 +103,7 @@ export function RideMap({
 
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     overlayLayerRef.current = L.layerGroup().addTo(map)
+    nearbyLayerRef.current = L.layerGroup().addTo(map)
 
     map.on('click', (event: L.LeafletMouseEvent) => {
       if (clickCallbackRef.current) {
@@ -126,6 +131,7 @@ export function RideMap({
       map.remove()
       mapRef.current = null
       overlayLayerRef.current = null
+      nearbyLayerRef.current = null
       pickupMarkerRef.current = null
       destMarkerRef.current = null
       currentMarkerRef.current = null
@@ -473,6 +479,30 @@ export function RideMap({
     metroPlan,
     twoStagePlan,
   ])
+
+  // Render ONLY verified live-GPS nearby drivers in their own layer (never disturbs route fitBounds)
+  useEffect(() => {
+    const layer = nearbyLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    if (!nearbyDrivers || nearbyDrivers.length === 0) return
+
+    const catLabel = (c: string) =>
+      c.charAt(0).toUpperCase() + c.slice(1)
+
+    for (const drv of nearbyDrivers) {
+      if (drv.location_source !== 'gps') continue
+      if (!isInHyderabadServiceArea(drv.lat, drv.lng)) continue
+      L.marker([drv.lat, drv.lng], {
+        icon: createNearbyVehicleIcon(drv.vehicle_type),
+        zIndexOffset: 150,
+      })
+        .bindPopup(
+          `<strong>${escapeHtml(catLabel(drv.vehicle_type))} · Live GPS</strong><br/>${drv.distance_km.toFixed(1)} km from pickup`
+        )
+        .addTo(layer)
+    }
+  }, [nearbyDrivers])
 
   const handleRecenter = () => {
     if (onRecenter) {

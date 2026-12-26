@@ -224,8 +224,11 @@ test.describe('NextRide AI Unified UI — Direct Ride & Regression E2E', () => {
     await page.getByRole('button', { name: /Direct Ride/i }).click()
     await page.getByRole('button', { name: /Confirm Economy/i }).click()
 
+    await expect(page).toHaveURL(/\/ride\/active\//, { timeout: 12_000 })
     await expect(page.getByRole('button', { name: 'Cancel ride' })).toBeVisible({ timeout: 12_000 })
     await page.getByRole('button', { name: 'Cancel ride' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('button', { name: 'Confirm cancel' }).click()
     await expect(page.getByRole('heading', { name: 'Ride cancelled' })).toBeVisible({
       timeout: 12_000,
     })

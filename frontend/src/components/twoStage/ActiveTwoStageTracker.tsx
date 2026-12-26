@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { AlertTriangle, Car, CheckCircle2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import type { TwoStageJourney } from '../../types/twoStage'
 import { describeDriverLocation, formatCurrency, formatDuration } from '../../utils/format'
 import { Badge } from '../common/Badge'
 import { Button } from '../common/Button'
+import { Modal } from '../common/Feedback'
 
 interface ActiveTwoStageTrackerProps {
   journey: TwoStageJourney
@@ -38,6 +40,7 @@ export function ActiveTwoStageTracker({
   onPlanAnother,
   busy,
 }: ActiveTwoStageTrackerProps) {
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false)
   const s1 = journey.stage_1_booking
   const s2 = journey.stage_2_booking
   const hub = journey.plan.intermediate_point
@@ -216,16 +219,44 @@ export function ActiveTwoStageTracker({
       ) : (
         canCancel && (
           <Button
-            variant="secondary"
+            variant="danger"
             size="sm"
             fullWidth
             loading={busy === 'cancel'}
-            onClick={() => void onCancel()}
+            disabled={busy === 'cancel'}
+            onClick={() => setConfirmCancelOpen(true)}
           >
             Cancel journey
           </Button>
         )
       )}
+
+      <Modal
+        open={confirmCancelOpen}
+        onClose={() => setConfirmCancelOpen(false)}
+        title="Cancel this Two-Stage journey?"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#a1a1a6]">
+            This will cancel the journey and any linked legs that have not yet started.
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setConfirmCancelOpen(false)}>
+              Keep journey
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy === 'cancel'}
+              onClick={() => {
+                setConfirmCancelOpen(false)
+                void onCancel()
+              }}
+            >
+              Confirm cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

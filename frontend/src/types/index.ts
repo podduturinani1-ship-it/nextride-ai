@@ -75,6 +75,27 @@ export interface PublicPassengerInfo {
   phone_masked: string | null
 }
 
+export interface NearbyDriver {
+  id: string
+  vehicle_type: RideCategoryId
+  lat: number
+  lng: number
+  distance_km: number
+  location_source: 'gps'
+  updated_at?: string
+}
+
+export interface NearbyDriversResponse {
+  drivers: NearbyDriver[]
+  counts: {
+    live_gps_available: number
+    simulated_online_count: number
+    total_online_matching: number
+  }
+  radius_km: number
+  max_age_seconds: number
+}
+
 export interface StatusHistoryEntry {
   status: BookingStatus
   timestamp: string

@@ -1,5 +1,16 @@
-import { Phone, Star, Clock, ShieldCheck, CheckCircle2, XCircle } from 'lucide-react'
-import type { Booking, RouteInfo } from '../../types'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  Phone,
+  Star,
+  Clock,
+  ShieldCheck,
+  CheckCircle2,
+  XCircle,
+  Radio,
+  Car,
+} from 'lucide-react'
+import type { Booking, NearbyDriversResponse, RouteInfo } from '../../types'
 import {
   describeDriverLocation,
   formatCategoryLabel,
@@ -9,6 +20,7 @@ import {
 } from '../../utils/format'
 import { StatusBadge } from '../common/Badge'
 import { Button } from '../common/Button'
+import { Modal } from '../common/Feedback'
 
 const STEPS = [
   { key: 'requested', label: 'Booked' },
@@ -21,42 +33,106 @@ const STEPS = [
 export function ActiveRideCard({
   booking,
   liveRoute,
+  nearbyInfo,
   onCancel,
   cancelling = false,
   onBookAnother,
 }: {
   booking: Booking
   liveRoute?: RouteInfo | null
+  nearbyInfo?: NearbyDriversResponse | null
   onCancel?: () => void
   cancelling?: boolean
   onBookAnother?: () => void
 }) {
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false)
+
   const stepIndex = STEPS.findIndex((s) => s.key === booking.status)
   const canCancel =
     booking.status === 'requested' ||
     booking.status === 'assigned' ||
     booking.status === 'accepted'
   const isTerminal = booking.status === 'completed' || booking.status === 'cancelled'
+  const isSearching = booking.status === 'requested' || booking.status === 'assigned'
   const locFreshness = !isTerminal ? describeDriverLocation(booking.driver?.current_location) : null
+
+  const liveNearbyCount = nearbyInfo?.counts.live_gps_available ?? 0
+  const simOnlineCount = nearbyInfo?.counts.simulated_online_count ?? 0
+  const noDriversAvailable = booking.status === 'requested' && !booking.driver && liveNearbyCount === 0
+
+  const handleConfirmCancel = () => {
+    setConfirmCancelOpen(false)
+    onCancel?.()
+  }
+
+  const heading = (() => {
+    if (booking.status === 'requested') {
+      return noDriversAvailable
+        ? 'No drivers available nearby right now'
+        : 'Finding your driver'
+    }
+    if (booking.status === 'assigned') return 'Finding your driver'
+    if (booking.status === 'accepted') return 'Driver on the way'
+    if (booking.status === 'in_progress') return 'Heading to destination'
+    if (booking.status === 'completed') return 'Ride completed'
+    return 'Ride cancelled'
+  })()
 
   return (
     <div className="animate-fade-up rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="font-mono text-xs text-[#85858b] tabular-nums">
             Booking {booking.booking_code}
           </p>
-          <h2 className="mt-1 text-lg font-medium text-[#ededed]">
-            {booking.status === 'requested' && 'Looking for a nearby driver'}
-            {booking.status === 'assigned' && 'Waiting for driver confirmation'}
-            {booking.status === 'accepted' && 'Driver on the way'}
-            {booking.status === 'in_progress' && 'Heading to destination'}
-            {booking.status === 'completed' && 'Ride completed'}
-            {booking.status === 'cancelled' && 'Ride cancelled'}
-          </h2>
+          <h2 className="mt-1 text-lg font-medium text-[#ededed]">{heading}</h2>
+          {isSearching && (
+            <p className="mt-1 text-xs text-[#a1a1a6]">
+              {noDriversAvailable
+                ? 'Continuing to search for an available driver.'
+                : booking.status === 'assigned'
+                  ? 'Driver assigned — waiting for confirmation.'
+                  : 'Searching for available drivers near your pickup location...'}
+            </p>
+          )}
+          {booking.status === 'accepted' && (
+            <p className="mt-1 text-xs text-[#4cc38a]">Driver accepted your ride</p>
+          )}
         </div>
         <StatusBadge status={booking.status} />
       </div>
+
+      {/* Subtle searching animation bar (stops immediately once accepted or terminal) */}
+      {isSearching && (
+        <div className="mt-4 overflow-hidden rounded-full bg-[#232325]">
+          <div className="h-1 w-2/5 animate-pulse rounded-full bg-[#4cc38a] motion-reduce:animate-none" />
+        </div>
+      )}
+
+      {/* Nearby verified live GPS count & explicit real vs simulated notice */}
+      {isSearching && (
+        <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#141415] p-3.5 text-xs">
+          <div className="flex items-center gap-2 text-[#ededed]">
+            {liveNearbyCount > 0 ? (
+              <Radio className="h-4 w-4 shrink-0 text-[#4cc38a]" strokeWidth={1.5} />
+            ) : (
+              <Clock className="h-4 w-4 shrink-0 text-[#e5a93b]" strokeWidth={1.5} />
+            )}
+            <span className="font-medium">
+              {liveNearbyCount > 0
+                ? `${liveNearbyCount} live GPS ${formatCategoryLabel(booking.category).toLowerCase()} ${liveNearbyCount === 1 ? 'driver' : 'drivers'} nearby`
+                : booking.status === 'assigned'
+                  ? 'Waiting for assigned driver to confirm'
+                  : 'Waiting for an available driver'}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[#85858b]">
+            Only drivers sharing fresh, verified device GPS appear as vehicles on the map.
+            {simOnlineCount > 0 &&
+              ` Simulated demo matching pool (${simOnlineCount} online) is not shown as live vehicles.`}
+          </p>
+        </div>
+      )}
 
       {booking.status !== 'cancelled' ? (
         <div className="mt-5 grid grid-cols-5 gap-1.5">
@@ -100,14 +176,19 @@ export function ActiveRideCard({
                 </span>
               </div>
               <p className="truncate text-xs text-[#a1a1a6]">
-                {booking.driver.vehicle_model} · {booking.driver.vehicle_plate}
+                {formatCategoryLabel(booking.driver.vehicle_type)} · {booking.driver.vehicle_model} ·{' '}
+                {booking.driver.vehicle_plate}
               </p>
               <p className="mt-0.5 text-xs text-[#85858b]">
                 {isTerminal ? (
                   'Driver location sharing stopped after ride ended'
                 ) : booking.driver.current_location && locFreshness ? (
                   <>
-                    <span className={locFreshness.isVerifiedGps ? 'text-[#4cc38a]' : 'text-[#a1a1a6]'}>
+                    <span
+                      className={
+                        locFreshness.isVerifiedGps ? 'text-[#4cc38a]' : 'text-[#e5a93b]'
+                      }
+                    >
                       {locFreshness.sourceLabel}
                     </span>
                     {locFreshness.isStale && (
@@ -122,12 +203,17 @@ export function ActiveRideCard({
                   'Live driver GPS unavailable'
                 )}
               </p>
-              {!isTerminal && liveRoute && !liveRoute.is_fallback && (booking.status === 'accepted' || booking.status === 'in_progress') && (
-                <p className="mt-1 font-mono text-xs text-[#4cc38a] tabular-nums">
-                  {formatDistance(liveRoute.distance_km)} · ~{formatDuration(liveRoute.duration_min)}{' '}
-                  {booking.status === 'accepted' ? 'road route to pickup' : 'remaining road route'}
-                </p>
-              )}
+              {!isTerminal &&
+                liveRoute &&
+                !liveRoute.is_fallback &&
+                (booking.status === 'accepted' || booking.status === 'in_progress') && (
+                  <p className="mt-1 font-mono text-xs text-[#4cc38a] tabular-nums">
+                    {formatDistance(liveRoute.distance_km)} · ~{formatDuration(liveRoute.duration_min)}{' '}
+                    {booking.status === 'accepted'
+                      ? 'road route to pickup'
+                      : 'remaining road route'}
+                  </p>
+                )}
             </div>
           </div>
 
@@ -137,16 +223,6 @@ export function ActiveRideCard({
               {booking.driver.phone_masked}
             </div>
           )}
-        </div>
-      )}
-
-      {booking.status === 'requested' && (
-        <div className="mt-4 flex items-center gap-2.5 rounded-[10px] border border-white/[0.06] bg-[#141415] px-3.5 py-3 text-xs text-[#a1a1a6]">
-          <Clock className="h-4 w-4 shrink-0 text-[#85858b]" strokeWidth={1.5} />
-          <span>
-            No {formatCategoryLabel(booking.category).toLowerCase()} driver is free right now. One
-            will be assigned as soon as a driver goes online.
-          </span>
         </div>
       )}
 
@@ -194,24 +270,72 @@ export function ActiveRideCard({
 
       <div className="mt-3 flex items-center gap-1.5 text-xs text-[#85858b]">
         <ShieldCheck className="h-3.5 w-3.5 text-[#4cc38a]" strokeWidth={1.5} />
-        <span>Estimated fare and local driver matching</span>
+        <span>
+          Estimated fare ·{' '}
+          {booking.driver && locFreshness?.isVerifiedGps
+            ? 'Live GPS driver'
+            : 'Local dispatch matching'}
+        </span>
       </div>
 
       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         {canCancel && onCancel && (
-          <Button variant="secondary" fullWidth loading={cancelling} onClick={onCancel}>
+          <Button
+            variant="danger"
+            fullWidth
+            loading={cancelling}
+            disabled={cancelling}
+            onClick={() => setConfirmCancelOpen(true)}
+          >
             Cancel ride
           </Button>
         )}
-        {isTerminal && onBookAnother && (
-          <Button variant="primary" fullWidth onClick={onBookAnother}>
-            {booking.status === 'completed' && (
-              <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
+        {booking.status === 'in_progress' && (
+          <p className="w-full rounded-[8px] border border-white/[0.06] bg-[#141415] px-3 py-2 text-center text-xs text-[#85858b]">
+            <Car className="mr-1.5 inline h-3.5 w-3.5" strokeWidth={1.5} />
+            Ride is in progress and cannot be cancelled.
+          </p>
+        )}
+        {isTerminal && (
+          <>
+            {onBookAnother && (
+              <Button variant="primary" fullWidth onClick={onBookAnother}>
+                {booking.status === 'completed' && (
+                  <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
+                )}
+                Book another ride
+              </Button>
             )}
-            Book another ride
-          </Button>
+            <Link to="/activity" className="w-full">
+              <Button variant="secondary" fullWidth>
+                View Activity
+              </Button>
+            </Link>
+          </>
         )}
       </div>
+
+      <Modal
+        open={confirmCancelOpen}
+        onClose={() => setConfirmCancelOpen(false)}
+        title="Cancel this ride?"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#a1a1a6]">
+            {booking.status === 'accepted'
+              ? 'Your driver has already accepted this ride. Are you sure you want to cancel?'
+              : 'This will stop searching for a driver and cancel your booking.'}
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setConfirmCancelOpen(false)}>
+              Keep ride
+            </Button>
+            <Button variant="danger" loading={cancelling} onClick={handleConfirmCancel}>
+              Confirm cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

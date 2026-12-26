@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider } from './context/AuthContext'
+import { PassengerActiveRideProvider } from './context/PassengerActiveRideContext'
 import { DriverProvider } from './context/DriverContext'
 import { ToastProvider } from './context/ToastContext'
 import { Navbar } from './components/layout/Navbar'
@@ -71,7 +72,8 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ToastProvider>
+        <PassengerActiveRideProvider>
+          <ToastProvider>
           <div className="flex min-h-screen flex-col bg-[#141415] text-[#ededed]">
             <Navbar />
             <main className="flex-1">
@@ -82,8 +84,10 @@ export function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
 
-                  {/* Unified ride planner & active tracker */}
+                  {/* Unified ride planner & dedicated active-ride tracker */}
                   <Route path="/ride" element={<PassengerDashboard />} />
+                  <Route path="/ride/active" element={<PassengerDashboard />} />
+                  <Route path="/ride/active/:bookingId" element={<PassengerDashboard />} />
 
                   {/* Activity (aliased from /rides for backwards compatibility) */}
                   <Route
@@ -137,7 +141,8 @@ export function App() {
             <Footer />
             <BottomNavigation />
           </div>
-        </ToastProvider>
+          </ToastProvider>
+        </PassengerActiveRideProvider>
       </AuthProvider>
     </BrowserRouter>
   )

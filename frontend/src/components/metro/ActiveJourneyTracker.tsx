@@ -13,7 +13,7 @@ import type { Journey } from '../../types/metro'
 import { describeDriverLocation, formatCurrency, formatDuration } from '../../utils/format'
 import { Badge } from '../common/Badge'
 import { Button } from '../common/Button'
-import { StatusBanner } from '../common/Feedback'
+import { Modal, StatusBanner } from '../common/Feedback'
 
 interface ActiveJourneyTrackerProps {
   journey: Journey
@@ -53,6 +53,7 @@ export function ActiveJourneyTracker({
 }: ActiveJourneyTrackerProps) {
   const [locating, setLocating] = useState(false)
   const [gpsNotice, setGpsNotice] = useState<string | null>(null)
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false)
 
   const fm = journey.first_mile_booking
   const lm = journey.last_mile_booking
@@ -343,16 +344,44 @@ export function ActiveJourneyTracker({
       ) : (
         canCancel && (
           <Button
-            variant="secondary"
+            variant="danger"
             size="sm"
             fullWidth
             loading={busy === 'cancel'}
-            onClick={() => void onCancel()}
+            disabled={busy === 'cancel'}
+            onClick={() => setConfirmCancelOpen(true)}
           >
             Cancel journey
           </Button>
         )
       )}
+
+      <Modal
+        open={confirmCancelOpen}
+        onClose={() => setConfirmCancelOpen(false)}
+        title="Cancel this Metro + Ride journey?"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#a1a1a6]">
+            This will cancel the journey and any linked ride legs that have not yet started.
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setConfirmCancelOpen(false)}>
+              Keep journey
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy === 'cancel'}
+              onClick={() => {
+                setConfirmCancelOpen(false)
+                void onCancel()
+              }}
+            >
+              Confirm cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

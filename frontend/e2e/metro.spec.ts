@@ -187,10 +187,13 @@ test.describe('NextRide AI Unified UI — Metro + Ride E2E', () => {
     await page.getByRole('button', { name: /See ride options/i }).click()
     await page.getByRole('button', { name: /Metro \+ Ride/i }).click()
     await page.getByRole('button', { name: /Book Metro \+ Ride/i }).click()
+    await expect(page).toHaveURL(/\/ride\/active/, { timeout: 15_000 })
     await expect(page.getByRole('button', { name: 'Cancel journey' })).toBeVisible({
       timeout: 15_000,
     })
     await page.getByRole('button', { name: 'Cancel journey' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('button', { name: 'Confirm cancel' }).click()
     await expect(page.getByRole('main').getByText('Journey cancelled.')).toBeVisible({
       timeout: 12_000,
     })

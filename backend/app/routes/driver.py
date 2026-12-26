@@ -3,12 +3,15 @@
 from datetime import datetime, timezone
 from flask import Blueprint, current_app, g, jsonify, request
 from ..extensions import get_store
+from ..models.constants import ACTIVE_STATUSES, RIDE_CATEGORIES
 from ..models.schemas import sanitize_driver_self, utc_now_iso
+from ..services.fare_service import haversine_km
 from ..services.ride_service import (
     get_driver_requests_and_active,
     get_driver_rides,
     try_assign_pending_bookings_for_driver,
 )
+from ..services.service_area import validate_service_point
 from ..utils.decorators import auth_required
 from ..utils.errors import APIError
 from ..utils.validators import require_json, validate_coordinates
@@ -177,3 +180,113 @@ def get_earnings():
 def list_rides():
     rides = get_driver_rides(g.current_user_id)
     return jsonify({"rides": rides}), 200
+
+
+@driver_bp.route("/nearby", methods=["GET"])
+@auth_required(role="passenger")
+def list_nearby_live_drivers():
+    """
+    Return nearby online, unoccupied drivers with FRESH VERIFIED DEVICE GPS only.
+    Simulated seed drivers, offline drivers, occupied drivers, and stale GPS drivers
+    are strictly excluded from the returned `drivers` list and never disguised as live cars.
+    Exposes minimal non-personal fields only (no name, phone, email, plate, rating, or earnings).
+    """
+    lat_raw = request.args.get("lat")
+    lng_raw = request.args.get("lng")
+    try:
+        lat_val = float(lat_raw) if lat_raw is not None else None
+        lng_val = float(lng_raw) if lng_raw is not None else None
+    except ValueError:
+        raise APIError("Valid numeric lat and lng query parameters are required.", 400, "INVALID_COORDS")
+    lat, lng = validate_coordinates(lat_val, lng_val, "Pickup location")
+    validate_service_point(lat, lng, "Pickup location")
+
+    category = (request.args.get("category") or "").strip().lower()
+    if category and category not in RIDE_CATEGORIES:
+        raise APIError(
+            "Invalid vehicle category. Choose bike, auto, economy, or premium.",
+            400,
+            "INVALID_CATEGORY",
+        )
+
+    raw_radius = request.args.get("radius_km", "10")
+    try:
+        radius_km = float(raw_radius)
+    except ValueError:
+        radius_km = 10.0
+    radius_km = max(0.5, min(25.0, radius_km))
+
+    max_age = int(current_app.config.get("GPS_MAX_AGE_SECONDS", 120))
+    store = get_store()
+
+    query = {"is_online": True}
+    if category:
+        query["vehicle_type"] = category
+    online_drivers = store.drivers.find_many(query, limit=200)
+
+    # Exclude drivers who already hold an active assignment or trip
+    busy_driver_ids = set()
+    active_bookings = store.bookings.find_many(
+        {"status": {"$in": list(ACTIVE_STATUSES)}}, limit=500
+    )
+    for b in active_bookings:
+        if b.get("assigned_driver_id") and b.get("status") in (
+            "assigned",
+            "accepted",
+            "in_progress",
+        ):
+            busy_driver_ids.add(b["assigned_driver_id"])
+
+    live_drivers = []
+    simulated_online_count = 0
+    total_online_free = 0
+
+    for d in online_drivers:
+        if d["_id"] in busy_driver_ids:
+            continue
+        loc = d.get("current_location")
+        if not isinstance(loc, dict) or loc.get("lat") is None or loc.get("lng") is None:
+            continue
+        dist_km = haversine_km(lat, lng, float(loc["lat"]), float(loc["lng"]))
+        if dist_km > radius_km:
+            continue
+        total_online_free += 1
+
+        label = str(loc.get("label") or "").lower()
+        is_simulated = loc.get("source") != "gps" or "(simulated)" in label
+        if is_simulated:
+            simulated_online_count += 1
+            continue
+
+        gps_ok, _ = evaluate_driver_gps(d, max_age)
+        if not gps_ok:
+            continue
+
+        live_drivers.append(
+            {
+                "id": d["_id"],
+                "vehicle_type": d["vehicle_type"],
+                "lat": round(float(loc["lat"]), 5),
+                "lng": round(float(loc["lng"]), 5),
+                "distance_km": round(dist_km, 2),
+                "location_source": "gps",
+                "updated_at": loc.get("updated_at"),
+            }
+        )
+
+    live_drivers.sort(key=lambda item: item["distance_km"])
+    return (
+        jsonify(
+            {
+                "drivers": live_drivers[:25],
+                "counts": {
+                    "live_gps_available": len(live_drivers),
+                    "simulated_online_count": simulated_online_count,
+                    "total_online_matching": total_online_free,
+                },
+                "radius_km": radius_km,
+                "max_age_seconds": max_age,
+            }
+        ),
+        200,
+    )
