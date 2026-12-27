@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider } from './context/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { PassengerActiveRideProvider } from './context/PassengerActiveRideContext'
 import { DriverProvider } from './context/DriverContext'
 import { ToastProvider } from './context/ToastContext'
@@ -51,8 +52,8 @@ const NotFoundPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[55vh] items-center justify-center bg-[#141415]">
-      <Loader2 className="h-6 w-6 animate-spin text-[#85858b]" strokeWidth={1.5} aria-label="Loading page" />
+    <div className="flex min-h-[55vh] items-center justify-center bg-[var(--nr-bg)]">
+      <Loader2 className="h-6 w-6 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} aria-label="Loading page" />
     </div>
   )
 }
@@ -71,11 +72,12 @@ function DriverLayout() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <PassengerActiveRideProvider>
-          <ToastProvider>
-          <div className="flex min-h-screen flex-col bg-[#141415] text-[#ededed]">
+    <ThemeProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <PassengerActiveRideProvider>
+            <ToastProvider>
+            <div className="flex min-h-screen flex-col bg-[var(--nr-bg)] text-[var(--nr-text)]">
             <Navbar />
             <main className="flex-1">
               <Suspense fallback={<RouteFallback />}>
@@ -143,10 +145,11 @@ export function App() {
             <BottomNavigation />
             <AICompanionWidget />
           </div>
-          </ToastProvider>
-        </PassengerActiveRideProvider>
-      </AuthProvider>
-    </BrowserRouter>
+            </ToastProvider>
+          </PassengerActiveRideProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   )
 }
 

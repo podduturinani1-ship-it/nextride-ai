@@ -81,15 +81,15 @@ export function ActiveRideCard({
   })()
 
   return (
-    <div className="animate-fade-up rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
+    <div className="animate-fade-up rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-xs text-[#85858b] tabular-nums">
+          <p className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
             Booking {booking.booking_code}
           </p>
-          <h2 className="mt-1 text-lg font-medium text-[#ededed]">{heading}</h2>
+          <h2 className="mt-1 text-lg font-medium text-[var(--nr-text)]">{heading}</h2>
           {isSearching && (
-            <p className="mt-1 text-xs text-[#a1a1a6]">
+            <p className="mt-1 text-xs text-[var(--nr-secondary)]">
               {noDriversAvailable
                 ? 'No eligible drivers within 10 km right now. Continuing to search automatically.'
                 : booking.status === 'assigned'
@@ -98,7 +98,7 @@ export function ActiveRideCard({
             </p>
           )}
           {booking.status === 'accepted' && (
-            <p className="mt-1 text-xs text-[#4cc38a]">Driver accepted your ride</p>
+            <p className="mt-1 text-xs text-[var(--nr-positive-text)]">Driver accepted your ride</p>
           )}
         </div>
         <StatusBadge status={booking.status} />
@@ -106,19 +106,19 @@ export function ActiveRideCard({
 
       {/* Subtle searching animation bar (stops immediately once accepted or terminal) */}
       {isSearching && (
-        <div className="mt-4 overflow-hidden rounded-full bg-[#232325]">
+        <div className="mt-4 overflow-hidden rounded-full bg-[var(--nr-raised)]">
           <div className="h-1 w-2/5 animate-pulse rounded-full bg-[#4cc38a] motion-reduce:animate-none" />
         </div>
       )}
 
       {/* Nearby verified live GPS count (real GPS drivers within 10 km only) */}
       {isSearching && (
-        <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#141415] p-3.5 text-xs">
-          <div className="flex items-center gap-2 text-[#ededed]">
+        <div className="mt-4 rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-3.5 text-xs">
+          <div className="flex items-center gap-2 text-[var(--nr-text)]">
             {liveNearbyCount > 0 ? (
-              <Radio className="h-4 w-4 shrink-0 text-[#4cc38a]" strokeWidth={1.5} />
+              <Radio className="h-4 w-4 shrink-0 text-[var(--nr-positive-text)]" strokeWidth={1.5} />
             ) : (
-              <Clock className="h-4 w-4 shrink-0 text-[#e5a93b]" strokeWidth={1.5} />
+              <Clock className="h-4 w-4 shrink-0 text-[var(--nr-warning-text)]" strokeWidth={1.5} />
             )}
             <span className="font-medium">
               {liveNearbyCount > 0
@@ -128,7 +128,7 @@ export function ActiveRideCard({
                   : 'Waiting for a nearby driver.'}
             </span>
           </div>
-          <p className="mt-1.5 text-[#85858b]">
+          <p className="mt-1.5 text-[var(--nr-muted)]">
             Requests are sent only to online drivers sharing fresh device GPS within 10 km.
           </p>
         </div>
@@ -142,10 +142,10 @@ export function ActiveRideCard({
               <div key={step.key} className="flex flex-col gap-1.5">
                 <div
                   className={`h-1 rounded-full transition-colors duration-200 ${
-                    done ? 'bg-[#ededed]' : 'bg-[#232325]'
+                    done ? 'bg-[var(--nr-accent)]' : 'bg-[var(--nr-raised)]'
                   }`}
                 />
-                <span className={`text-xs ${done ? 'text-[#ededed]' : 'text-[#85858b]'}`}>
+                <span className={`text-xs ${done ? 'text-[var(--nr-text)]' : 'text-[var(--nr-muted)]'}`}>
                   {step.label}
                 </span>
               </div>
@@ -153,47 +153,47 @@ export function ActiveRideCard({
           })}
         </div>
       ) : (
-        <div className="mt-4 flex items-center gap-2 rounded-[10px] border border-[#e5484d]/25 bg-[#e5484d]/[0.08] px-3.5 py-2.5 text-xs text-[#f09b9e]">
+        <div className="mt-4 flex items-center gap-2 rounded-[10px] border border-[#e5484d]/25 bg-[#e5484d]/[0.08] px-3.5 py-2.5 text-xs text-[var(--nr-negative-text)]">
           <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{booking.cancel_reason || 'This ride was cancelled'}</span>
         </div>
       )}
 
       {booking.driver && (
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#141415] p-3.5">
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[#232325] text-sm font-medium text-[#ededed]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--nr-raised)] text-sm font-medium text-[var(--nr-text)]">
               {booking.driver.name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-medium text-[#ededed]">
+                <p className="truncate text-sm font-medium text-[var(--nr-text)]">
                   {booking.driver.name}
                 </p>
                 {typeof booking.driver.rating === 'number' && (
-                  <span className="inline-flex items-center gap-1 font-mono text-xs text-[#a1a1a6] tabular-nums">
-                    <Star className="h-3 w-3 fill-[#e5a93b] text-[#e5a93b]" strokeWidth={1.5} />
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
+                    <Star className="h-3 w-3 fill-[#e5a93b] text-[var(--nr-warning-text)]" strokeWidth={1.5} />
                     {booking.driver.rating.toFixed(1)}
                   </span>
                 )}
               </div>
-              <p className="truncate text-xs text-[#a1a1a6]">
+              <p className="truncate text-xs text-[var(--nr-secondary)]">
                 {formatCategoryLabel(booking.driver.vehicle_type)} · {booking.driver.vehicle_model} ·{' '}
                 {booking.driver.vehicle_plate}
               </p>
-              <p className="mt-0.5 text-xs text-[#85858b]">
+              <p className="mt-0.5 text-xs text-[var(--nr-muted)]">
                 {isTerminal ? (
                   'Driver location sharing stopped after ride ended'
                 ) : driverLocStatus === 'live_gps' && booking.driver.current_location && locFreshness ? (
                   <>
-                    <span className="text-[#4cc38a]">Live GPS</span>
+                    <span className="text-[var(--nr-positive-text)]">Live GPS</span>
                     {' · '}
                     <span className="font-mono tabular-nums">{locFreshness.ageLabel}</span>
                     {booking.driver.current_location.label &&
                       ` · ${booking.driver.current_location.label}`}
                   </>
                 ) : driverLocStatus === 'stale' ? (
-                  <span className="text-[#e5a93b]">
+                  <span className="text-[var(--nr-warning-text)]">
                     Driver location unavailable (last GPS fix is stale)
                   </span>
                 ) : (
@@ -205,7 +205,7 @@ export function ActiveRideCard({
                 liveRoute &&
                 !liveRoute.is_fallback &&
                 (booking.status === 'accepted' || booking.status === 'in_progress') && (
-                  <p className="mt-1 font-mono text-xs text-[#4cc38a] tabular-nums">
+                  <p className="mt-1 font-mono text-xs text-[var(--nr-positive-text)] tabular-nums">
                     {formatDistance(liveRoute.distance_km)} · ~{formatDuration(liveRoute.duration_min)}{' '}
                     {booking.status === 'accepted'
                       ? 'road route to pickup'
@@ -216,7 +216,7 @@ export function ActiveRideCard({
           </div>
 
           {booking.driver.phone_masked && (
-            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#232325] px-2.5 py-1.5 font-mono text-xs text-[#a1a1a6] tabular-nums">
+            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] px-2.5 py-1.5 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
               <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
               {booking.driver.phone_masked}
             </div>
@@ -225,49 +225,49 @@ export function ActiveRideCard({
       )}
 
       {/* Signature Pickup → Destination route line */}
-      <div className="mt-5 flex items-stretch gap-3 border-t border-white/[0.06] pt-4">
+      <div className="mt-5 flex items-stretch gap-3 border-t border-[var(--nr-border-subtle)] pt-4">
         <div className="flex flex-col items-center py-1" aria-hidden="true">
           <span className="h-2.5 w-2.5 rounded-full bg-[#4cc38a]" />
-          <span className="my-1.5 w-px flex-1 bg-white/20" />
+          <span className="my-1.5 w-px flex-1 bg-[var(--nr-border-strong)]" />
           <span className="h-2.5 w-2.5 rounded-xs bg-[#e5484d]" />
         </div>
         <div className="min-w-0 flex-1 space-y-3">
           <div>
-            <p className="text-xs text-[#85858b]">Pickup</p>
-            <p className="text-sm font-medium text-[#ededed]">{booking.pickup.address}</p>
+            <p className="text-xs text-[var(--nr-muted)]">Pickup</p>
+            <p className="text-sm font-medium text-[var(--nr-text)]">{booking.pickup.address}</p>
           </div>
           <div>
-            <p className="text-xs text-[#85858b]">Destination</p>
-            <p className="text-sm font-medium text-[#ededed]">{booking.destination.address}</p>
+            <p className="text-xs text-[var(--nr-muted)]">Destination</p>
+            <p className="text-sm font-medium text-[var(--nr-text)]">{booking.destination.address}</p>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.06] bg-[#141415] p-3 text-center">
+      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-3 text-center">
         <div>
-          <p className="text-xs text-[#85858b]">Ride</p>
-          <p className="mt-0.5 text-xs font-medium text-[#ededed]">
+          <p className="text-xs text-[var(--nr-muted)]">Ride</p>
+          <p className="mt-0.5 text-xs font-medium text-[var(--nr-text)]">
             {formatCategoryLabel(booking.category)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#85858b]">Distance</p>
-          <p className="mt-0.5 font-mono text-xs font-medium text-[#ededed] tabular-nums">
+          <p className="text-xs text-[var(--nr-muted)]">Distance</p>
+          <p className="mt-0.5 font-mono text-xs font-medium text-[var(--nr-text)] tabular-nums">
             {formatDistance(booking.distance_km)} · {formatDuration(booking.duration_min)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#85858b]">
+          <p className="text-xs text-[var(--nr-muted)]">
             {booking.fare_final ? 'Final fare' : 'Est. fare'}
           </p>
-          <p className="mt-0.5 font-mono text-xs font-medium text-[#ededed] tabular-nums">
+          <p className="mt-0.5 font-mono text-xs font-medium text-[var(--nr-text)] tabular-nums">
             {formatCurrency(booking.fare_final ?? booking.fare_estimated, booking.currency)}
           </p>
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-1.5 text-xs text-[#85858b]">
-        <ShieldCheck className="h-3.5 w-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+      <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--nr-muted)]">
+        <ShieldCheck className="h-3.5 w-3.5 text-[var(--nr-positive-text)]" strokeWidth={1.5} />
         <span>
           Estimated fare ·{' '}
           {booking.driver && driverLocStatus === 'live_gps'
@@ -291,7 +291,7 @@ export function ActiveRideCard({
           </Button>
         )}
         {booking.status === 'in_progress' && (
-          <p className="w-full rounded-[8px] border border-white/[0.06] bg-[#141415] px-3 py-2 text-center text-xs text-[#85858b]">
+          <p className="w-full rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3 py-2 text-center text-xs text-[var(--nr-muted)]">
             <Car className="mr-1.5 inline h-3.5 w-3.5" strokeWidth={1.5} />
             Ride is in progress and cannot be cancelled.
           </p>
@@ -321,7 +321,7 @@ export function ActiveRideCard({
         title="Cancel this ride?"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#a1a1a6]">
+          <p className="text-sm text-[var(--nr-secondary)]">
             {booking.status === 'accepted'
               ? 'Your driver has already accepted this ride. Are you sure you want to cancel?'
               : 'This will stop searching for a driver and cancel your booking.'}

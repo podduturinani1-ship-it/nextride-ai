@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useDriver, type DriverConnectionStatus } from '../../context/DriverContext'
 import { formatCategoryLabel } from '../../utils/format'
 import { BrandLogo } from '../layout/Navbar'
+import { ThemeToggle } from '../common/ThemeToggle'
 
 const NAV_ITEMS = [
   {
@@ -44,14 +45,14 @@ const NAV_ITEMS = [
 export function DriverStatusPill({ status }: { status: DriverConnectionStatus }) {
   const meta =
     status === 'on_ride'
-      ? { label: 'On ride', dot: 'bg-[#3b82f6]', text: 'text-[#ededed]', border: 'border-[#3b82f6]/35 bg-[#3b82f6]/10' }
+      ? { label: 'On ride', dot: 'bg-[#3b82f6]', text: 'text-[var(--nr-text)]', border: 'border-[#3b82f6]/35 bg-[#3b82f6]/10' }
       : status === 'online'
-        ? { label: 'Online', dot: 'bg-[#4cc38a]', text: 'text-[#4cc38a]', border: 'border-[#4cc38a]/25 bg-[#4cc38a]/10' }
+        ? { label: 'Online', dot: 'bg-[#4cc38a]', text: 'text-[var(--nr-positive-text)]', border: 'border-[#4cc38a]/25 bg-[#4cc38a]/10' }
         : status === 'reconnecting'
-          ? { label: 'Reconnecting', dot: 'bg-[#e5a93b]', text: 'text-[#e5a93b]', border: 'border-[#e5a93b]/25 bg-[#e5a93b]/10' }
+          ? { label: 'Reconnecting', dot: 'bg-[#e5a93b]', text: 'text-[var(--nr-warning-text)]', border: 'border-[#e5a93b]/25 bg-[#e5a93b]/10' }
           : status === 'device_offline'
-            ? { label: 'No connection', dot: 'bg-[#e5484d]', text: 'text-[#f09b9e]', border: 'border-[#e5484d]/25 bg-[#e5484d]/10' }
-            : { label: 'Offline', dot: 'bg-[#85858b]', text: 'text-[#a1a1a6]', border: 'border-white/[0.1] bg-[#19191b]' }
+            ? { label: 'No connection', dot: 'bg-[#e5484d]', text: 'text-[var(--nr-negative-text)]', border: 'border-[#e5484d]/25 bg-[#e5484d]/10' }
+            : { label: 'Offline', dot: 'bg-[#85858b]', text: 'text-[var(--nr-secondary)]', border: 'border-[var(--nr-border-mid)] bg-[var(--nr-card)]' }
 
   return (
     <span
@@ -76,23 +77,24 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#141415] text-[#ededed] lg:flex">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--nr-bg)] text-[var(--nr-text)] lg:flex">
       {/* Screen-reader live region for new requests and ride state changes */}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
 
       {/* Desktop Side Rail (240px deep graphite) */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-[600] lg:flex lg:w-[240px] lg:flex-col lg:border-r lg:border-white/[0.08] lg:bg-[#0f0f10]">
-        <div className="flex h-16 items-center border-b border-white/[0.08] px-5">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-[600] lg:flex lg:w-[240px] lg:flex-col lg:border-r lg:border-[var(--nr-border)] lg:bg-[var(--nr-deep)]">
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-[var(--nr-border)] px-5">
           <BrandLogo />
+          <ThemeToggle />
         </div>
 
         <div className="px-4 pt-4">
-          <div className="flex items-center justify-between gap-2 rounded-[10px] border border-white/[0.08] bg-[#19191b] px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-card)] px-3 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#ededed]">{driver.name}</p>
-              <p className="truncate text-xs text-[#85858b]">
+              <p className="truncate text-sm font-medium text-[var(--nr-text)]">{driver.name}</p>
+              <p className="truncate text-xs text-[var(--nr-muted)]">
                 {formatCategoryLabel(driver.vehicle_type)} · {driver.vehicle_plate}
               </p>
             </div>
@@ -110,10 +112,10 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={`flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ededed] ${
+                className={`flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent)] ${
                   active
-                    ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]'
+                    ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                    : 'text-[var(--nr-secondary)] hover:bg-[var(--nr-card)] hover:text-[var(--nr-text)]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
@@ -126,11 +128,11 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-white/[0.08] p-3">
+        <div className="border-t border-[var(--nr-border)] p-3">
           <button
             type="button"
             onClick={handleLogout}
-            className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-sm font-medium text-[#a1a1a6] transition-colors hover:bg-[#19191b] hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ededed]"
+            className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-sm font-medium text-[var(--nr-secondary)] transition-colors hover:bg-[var(--nr-card)] hover:text-[var(--nr-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent)]"
           >
             <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Sign out</span>
@@ -139,9 +141,12 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile & Tablet Top Bar */}
-      <header className="sticky top-0 z-[700] flex h-14 items-center justify-between border-b border-white/[0.08] bg-[#0f0f10]/95 px-4 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-[700] flex h-14 items-center justify-between gap-2 border-b border-[var(--nr-border)] bg-[var(--nr-deep-translucent)] px-4 backdrop-blur-md lg:hidden">
         <BrandLogo />
-        <DriverStatusPill status={connectionStatus} />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <DriverStatusPill status={connectionStatus} />
+        </div>
       </header>
 
       {/* Main Content Area */}
@@ -150,7 +155,7 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
         {!deviceOnline && (
           <div
             role="alert"
-            className="flex items-center gap-2 border-b border-[#e5484d]/25 bg-[#e5484d]/10 px-4 py-2.5 text-xs font-medium text-[#f09b9e]"
+            className="flex items-center gap-2 border-b border-[#e5484d]/25 bg-[#e5484d]/10 px-4 py-2.5 text-xs font-medium text-[var(--nr-negative-text)]"
           >
             <WifiOff className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>No internet connection. Live ride updates are paused until you reconnect.</span>
@@ -161,7 +166,7 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
         {activeRide && !isOnDriveScreen && (
           <Link
             to="/driver"
-            className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[#3b82f6]/30 bg-[#3b82f6]/12 px-4 py-2 text-sm font-medium text-[#ededed] transition-colors hover:bg-[#3b82f6]/18 sm:px-6"
+            className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[#3b82f6]/30 bg-[#3b82f6]/12 px-4 py-2 text-sm font-medium text-[var(--nr-text)] transition-colors hover:bg-[#3b82f6]/18 sm:px-6"
           >
             <span className="flex min-w-0 items-center gap-2.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#3b82f6]" aria-hidden="true" />
@@ -169,7 +174,7 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
                 Active ride · {activeRide.status === 'in_progress' ? 'In progress' : 'Head to pickup'} ({activeRide.booking_code})
               </span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[#ededed]">
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[var(--nr-text)]">
               Return to Drive
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </span>
@@ -186,7 +191,7 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
         aria-label="Driver bottom navigation"
         className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-[750] w-[calc(100%-24px)] max-w-[420px] -translate-x-1/2 lg:hidden"
       >
-        <div className="grid grid-cols-4 items-center gap-1 rounded-2xl border border-white/[0.1] bg-[#0f0f10]/95 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        <div className="grid grid-cols-4 items-center gap-1 rounded-2xl border border-[var(--nr-border-mid)] bg-[var(--nr-deep-translucent)] p-1.5 shadow-[var(--nr-shadow-float)] backdrop-blur-md">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
             const active = item.match(pathname)
@@ -194,10 +199,10 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[10px] py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ededed] ${
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[10px] py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent)] ${
                   active
-                    ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'text-[#85858b] hover:text-[#ededed]'
+                    ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                    : 'text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
                 }`}
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />

@@ -124,7 +124,7 @@ export function LocationSelectionMap({
   }
 
   return (
-    <div className="fixed inset-0 z-[920] flex flex-col bg-[#121212]">
+    <div className="fixed inset-0 z-[920] flex flex-col bg-[var(--nr-bg)]">
       {/* Map canvas */}
       <div className="relative flex-1">
         <div ref={containerRef} className="h-full w-full" aria-label="Select location on map" />
@@ -134,7 +134,7 @@ export function LocationSelectionMap({
           type="button"
           onClick={onCancel}
           aria-label="Back to planner"
-          className="absolute left-4 top-4 z-[500] flex h-10 w-10 items-center justify-center rounded-[10px] border border-white/[0.12] bg-[#19191b]/95 text-[#ededed] shadow-[0_4px_12px_rgba(0,0,0,0.4)] transition-colors hover:bg-[#232325]"
+          className="absolute left-4 top-4 z-[500] flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] transition-colors hover:bg-[var(--nr-map-chrome-hover)]"
         >
           <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
         </button>
@@ -144,7 +144,7 @@ export function LocationSelectionMap({
           type="button"
           onClick={recenterToGps}
           aria-label="Recenter to current location"
-          className="absolute right-4 top-4 z-[500] flex h-10 w-10 items-center justify-center rounded-[10px] border border-white/[0.12] bg-[#19191b]/95 text-[#ededed] shadow-[0_4px_12px_rgba(0,0,0,0.4)] transition-colors hover:bg-[#232325]"
+          className="absolute right-4 top-4 z-[500] flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] transition-colors hover:bg-[var(--nr-map-chrome-hover)]"
         >
           <LocateFixed className="h-[18px] w-[18px]" strokeWidth={1.5} />
         </button>
@@ -152,34 +152,34 @@ export function LocationSelectionMap({
         {/* Fixed center pin */}
         <div className="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center">
           <div className="-translate-y-4 flex flex-col items-center">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0f0f10] bg-[#ededed] shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--nr-accent-fg)] bg-[var(--nr-accent)] shadow-[var(--nr-shadow-float)]">
               <span
                 className={`h-2.5 w-2.5 ${
                   target === 'pickup' ? 'rounded-full bg-[#4cc38a]' : 'rounded-xs bg-[#e5484d]'
                 }`}
               />
             </div>
-            <div className="h-3.5 w-0.5 bg-[#ededed]" />
-            <div className="h-1.5 w-3 rounded-full bg-black/50" />
+            <div className="h-3.5 w-0.5 bg-[var(--nr-accent)]" />
+            <div className="h-1.5 w-3 rounded-full bg-black/40" />
           </div>
         </div>
       </div>
 
       {/* Confirmation bottom sheet */}
-      <div className="border-t border-white/[0.08] bg-[#19191b] px-5 pb-6 pt-4">
+      <div className="border-t border-[var(--nr-border)] bg-[var(--nr-card)] px-5 pb-6 pt-4 shadow-[var(--nr-shadow-panel)]">
         <div className="mx-auto max-w-lg space-y-4">
-          <div className="mx-auto h-1 w-10 rounded-full bg-white/15" />
+          <div className="mx-auto h-1 w-10 rounded-full bg-[var(--nr-border-strong)]" />
           <div>
-            <p className="text-xs font-medium text-[#85858b]">
+            <p className="text-xs font-medium text-[var(--nr-muted)]">
               Set {target === 'pickup' ? 'pickup location' : 'destination'}
             </p>
             <div className="mt-1.5 flex items-center gap-2">
               {resolving && (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#85858b]" strokeWidth={1.5} />
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} />
               )}
               <p
                 className={`text-base font-medium leading-snug ${
-                  outOfArea ? 'text-[#e5a93b]' : 'text-[#ededed]'
+                  outOfArea ? 'text-[var(--nr-warning-text)]' : 'text-[var(--nr-text)]'
                 }`}
               >
                 {address}

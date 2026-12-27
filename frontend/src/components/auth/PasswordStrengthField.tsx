@@ -139,14 +139,14 @@ export function PasswordStrengthField({
     <div className="w-full space-y-3">
       {/* Label + CSPRNG generator (plain RefreshCw icon instead of sparkle cliché) */}
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-sm font-medium text-[#ededed]">
+        <label htmlFor={inputId} className="text-sm font-medium text-[var(--nr-text)]">
           {label}
         </label>
         <button
           type="button"
           onClick={handleSuggestStrong}
           disabled={disabled || scrambling}
-          className="inline-flex items-center gap-1.5 rounded-[8px] px-2 py-1 text-xs font-medium text-[#a1a1a6] transition-colors hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-[8px] px-2 py-1 text-xs font-medium text-[var(--nr-secondary)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)] disabled:opacity-45"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${scrambling ? 'animate-spin' : ''}`}
@@ -158,15 +158,15 @@ export function PasswordStrengthField({
 
       {/* Password Input + Animated SVG Padlock */}
       <div
-        className={`relative flex h-12 items-center gap-2.5 rounded-[10px] border bg-[#141415] px-3 transition-colors duration-150 ${
+        className={`relative flex h-12 items-center gap-2.5 rounded-[10px] border bg-[var(--nr-bg)] px-3 transition-colors duration-150 ${
           shaking
             ? 'nr-pw-shake border-[#e5484d]'
             : focused
-              ? 'border-white/30 bg-[#19191b]'
-              : 'border-white/[0.08]'
+              ? 'border-[var(--nr-border-focus)] bg-[var(--nr-card)]'
+              : 'border-[var(--nr-border)]'
         }`}
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#232325] text-[#a1a1a6]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
           <KeyRound className="h-4 w-4" strokeWidth={1.5} />
         </span>
 
@@ -189,7 +189,7 @@ export function PasswordStrengthField({
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
           aria-describedby={statusId}
-          className="min-w-0 flex-1 bg-transparent font-mono text-sm text-[#ededed] placeholder:font-sans placeholder:text-[#85858b] focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent font-mono text-sm text-[var(--nr-text)] placeholder:font-sans placeholder:text-[var(--nr-muted)] focus:outline-none"
           required
         />
 
@@ -198,7 +198,7 @@ export function PasswordStrengthField({
           onClick={() => setRevealed((v) => !v)}
           aria-label={revealed ? 'Hide password' : 'Show password'}
           aria-pressed={revealed}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[var(--nr-muted)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)]"
         >
           {revealed ? (
             <EyeOff className="h-4 w-4" strokeWidth={1.5} />
@@ -281,9 +281,9 @@ export function PasswordStrengthField({
       </div>
 
       {/* Calm Graphite Strength Meter & Checklist (zero glows, zero looping shimmer) */}
-      <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#141415] p-4">
+      <div className="space-y-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-4">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-[#85858b]">Password strength</span>
+          <span className="text-[var(--nr-muted)]">Password strength</span>
           <span
             className="font-medium transition-colors duration-150"
             style={{ color: value.length > 0 ? palette.ink : '#85858b' }}
@@ -293,7 +293,7 @@ export function PasswordStrengthField({
         </div>
 
         {/* Crisp segmented meter (GPU transform scaleX — no layout animation!) */}
-        <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#232325]">
+        <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--nr-raised)]">
           <div
             className="h-full w-full origin-left rounded-full transition-[transform,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
@@ -305,7 +305,7 @@ export function PasswordStrengthField({
             <span
               key={pct}
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 bottom-0 w-px bg-[#141415]"
+              className="pointer-events-none absolute top-0 bottom-0 w-px bg-[var(--nr-bg)]"
               style={{ left: `${pct}%` }}
             />
           ))}
@@ -332,7 +332,7 @@ export function PasswordStrengthField({
           ) : strength.meetsPolicy ? (
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           ) : value.length > 0 ? (
-            <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-[#e5a93b]" strokeWidth={1.5} />
+            <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-[var(--nr-warning-text)]" strokeWidth={1.5} />
           ) : null}
           <span>{strength.guidance}</span>
         </div>
@@ -350,10 +350,10 @@ export function PasswordStrengthField({
                 <span
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
                     met
-                      ? 'border-transparent text-[#0f0f10]'
+                      ? 'border-transparent text-[var(--nr-accent-fg)]'
                       : warnMiss
                         ? 'border-[#e5484d] text-transparent'
-                        : 'border-white/[0.12] bg-[#19191b] text-transparent'
+                        : 'border-[var(--nr-border-mid)] bg-[var(--nr-card)] text-transparent'
                   }`}
                   style={met ? { backgroundColor: palette.main } : undefined}
                 >
@@ -362,10 +362,10 @@ export function PasswordStrengthField({
                 <span
                   className={`truncate transition-colors duration-150 ${
                     met
-                      ? 'font-medium text-[#ededed]'
+                      ? 'font-medium text-[var(--nr-text)]'
                       : warnMiss
-                        ? 'font-medium text-[#f09b9e]'
-                        : 'text-[#85858b]'
+                        ? 'font-medium text-[var(--nr-negative-text)]'
+                        : 'text-[var(--nr-muted)]'
                   }`}
                 >
                   {rule.label}

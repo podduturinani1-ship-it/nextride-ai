@@ -51,13 +51,13 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-120px)] max-w-md items-center px-4 py-10">
-      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#19191b] p-6">
-        <h1 className="text-2xl font-medium tracking-tight text-[#ededed]">
+      <div className="w-full rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-6">
+        <h1 className="text-2xl font-medium tracking-tight text-[var(--nr-text)]">
           Sign in to NextRide AI
         </h1>
-        <p className="mt-1.5 text-sm text-[#a1a1a6]">Choose your account type to continue</p>
+        <p className="mt-1.5 text-sm text-[var(--nr-secondary)]">Choose your account type to continue</p>
 
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-[10px] border border-white/[0.06] bg-[#141415] p-1">
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-[10px] border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-1">
           <button
             type="button"
             onClick={() => {
@@ -66,8 +66,8 @@ export function LoginPage() {
             }}
             className={`flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm font-medium transition-colors ${
               role === 'passenger'
-                ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                : 'text-[#85858b] hover:text-[#ededed]'
+                ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                : 'text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
             }`}
           >
             <User className="h-4 w-4" strokeWidth={1.5} />
@@ -81,8 +81,8 @@ export function LoginPage() {
             }}
             className={`flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm font-medium transition-colors ${
               role === 'driver'
-                ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                : 'text-[#85858b] hover:text-[#ededed]'
+                ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                : 'text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
             }`}
           >
             <Car className="h-4 w-4" strokeWidth={1.5} />
@@ -117,11 +117,11 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#85858b]">
+        <p className="mt-5 text-center text-sm text-[var(--nr-muted)]">
           New to NextRide AI?{' '}
           <Link
             to={`/register?role=${role}`}
-            className="font-medium text-[#ededed] underline underline-offset-4"
+            className="font-medium text-[var(--nr-text)] underline underline-offset-4"
           >
             Create an account
           </Link>

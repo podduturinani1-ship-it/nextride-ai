@@ -447,7 +447,7 @@ export function UnifiedBookingPanel({
   const workSaved = savedLocations.find((s) => s.label.toLowerCase() === 'work')
 
   return (
-    <div className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#19191b] p-5 sm:p-6">
+    <div className="flex flex-col rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5 sm:p-6">
       {/* Header */}
       <div className="mb-5 flex items-center gap-3">
         <button
@@ -463,12 +463,12 @@ export function UnifiedBookingPanel({
             }
           }}
           aria-label={step === 'locations' ? 'Back to home' : 'Back'}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#232325] text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-medium tracking-tight text-[#ededed] sm:text-2xl">
+          <h1 className="text-xl font-medium tracking-tight text-[var(--nr-text)] sm:text-2xl">
             {step === 'locations' && 'Plan your ride'}
             {step === 'options' && 'Choose how to travel'}
             {step === 'vehicles' &&
@@ -479,7 +479,7 @@ export function UnifiedBookingPanel({
                   : 'Vehicle for both legs')}
           </h1>
           {step !== 'locations' && (
-            <p className="mt-0.5 text-xs text-[#85858b]">
+            <p className="mt-0.5 text-xs text-[var(--nr-muted)]">
               {step === 'options'
                 ? 'Compare available options for this route'
                 : 'Fares and trip durations are estimates'}
@@ -491,14 +491,14 @@ export function UnifiedBookingPanel({
       {/* STEP 1: Connected Pickup / Destination Planner (Signature Route-Node Grammar) */}
       {step === 'locations' && (
         <div className="space-y-4">
-          <div className="flex min-w-0 items-stretch rounded-xl border border-white/25 bg-[#141415] px-3 py-1">
+          <div className="flex min-w-0 items-stretch rounded-xl border border-[var(--nr-border-focus)] bg-[var(--nr-bg)] px-3 py-1">
             <div className="flex flex-col items-center py-4 pr-2" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-[#4cc38a]" />
-              <span className="my-1.5 w-px flex-1 bg-white/25" />
+              <span className="my-1.5 w-px flex-1 bg-[var(--nr-border-strong)]" />
               <span className="h-2.5 w-2.5 rounded-xs bg-[#e5484d]" />
             </div>
 
-            <div className="min-w-0 flex-1 divide-y divide-white/[0.06]">
+            <div className="min-w-0 flex-1 divide-y divide-[var(--nr-border-subtle)]">
               <LocationInput
                 variant="connected"
                 label="Pickup location"
@@ -553,9 +553,9 @@ export function UnifiedBookingPanel({
                   navigate(passenger ? '/account' : '/login')
                 }
               }}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] px-3 text-xs font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)]"
             >
-              <Home className="h-3.5 w-3.5 text-[#85858b]" strokeWidth={1.5} />
+              <Home className="h-3.5 w-3.5 text-[var(--nr-muted)]" strokeWidth={1.5} />
               {homeSaved ? 'Home' : 'Add Home'}
             </button>
             <button
@@ -572,17 +572,17 @@ export function UnifiedBookingPanel({
                   navigate(passenger ? '/account' : '/login')
                 }
               }}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] px-3 text-xs font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)]"
             >
-              <Briefcase className="h-3.5 w-3.5 text-[#85858b]" strokeWidth={1.5} />
+              <Briefcase className="h-3.5 w-3.5 text-[var(--nr-muted)]" strokeWidth={1.5} />
               {workSaved ? 'Work' : 'Add Work'}
             </button>
             <button
               type="button"
               onClick={() => navigate(passenger ? '/account' : '/login')}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] px-3 text-xs font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)]"
             >
-              <Star className="h-3.5 w-3.5 text-[#85858b]" strokeWidth={1.5} />
+              <Star className="h-3.5 w-3.5 text-[var(--nr-muted)]" strokeWidth={1.5} />
               Saved places
             </button>
           </div>
@@ -594,7 +594,7 @@ export function UnifiedBookingPanel({
 
           {/* Recent destinations with tabular distance */}
           {recentPlaces.length > 0 && (
-            <div className="divide-y divide-white/[0.06] border-t border-white/[0.06] pt-1">
+            <div className="divide-y divide-[var(--nr-border-subtle)] border-t border-[var(--nr-border-subtle)] pt-1">
               {recentPlaces.slice(0, 5).map((place, idx) => {
                 const distKm =
                   pickup && isInHyderabadServiceArea(pickup.lat, pickup.lng)
@@ -618,7 +618,7 @@ export function UnifiedBookingPanel({
                       }}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-85"
                     >
-                      <div className="flex w-12 shrink-0 flex-col items-center text-[#85858b]">
+                      <div className="flex w-12 shrink-0 flex-col items-center text-[var(--nr-muted)]">
                         <Clock className="h-4 w-4" strokeWidth={1.5} />
                         {distKm !== null && (
                           <span className="mt-1 font-mono text-xs tabular-nums">
@@ -627,10 +627,10 @@ export function UnifiedBookingPanel({
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-[#ededed]">
+                        <p className="truncate text-sm font-medium text-[var(--nr-text)]">
                           {place.address.split(',')[0]}
                         </p>
-                        <p className="truncate text-xs text-[#85858b]">{place.address}</p>
+                        <p className="truncate text-xs text-[var(--nr-muted)]">{place.address}</p>
                       </div>
                     </button>
                     <button
@@ -638,10 +638,10 @@ export function UnifiedBookingPanel({
                       onClick={() => void handleSavePlaceStar(place)}
                       disabled={savingPlaceAddr === place.address}
                       aria-label={`Save ${place.address.split(',')[0]}`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[var(--nr-muted)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)]"
                     >
                       <Star
-                        className={`h-4 w-4 ${isSaved ? 'fill-[#ededed] text-[#ededed]' : ''}`}
+                        className={`h-4 w-4 ${isSaved ? 'fill-[#ededed] text-[var(--nr-text)]' : ''}`}
                         strokeWidth={1.5}
                       />
                     </button>
@@ -655,9 +655,9 @@ export function UnifiedBookingPanel({
           <button
             type="button"
             onClick={() => onOpenMapPicker(activeField)}
-            className="flex w-full items-center gap-3 border-t border-white/[0.06] pt-4 text-left text-sm font-medium text-[#ededed] transition-colors hover:text-white"
+            className="flex w-full items-center gap-3 border-t border-[var(--nr-border-subtle)] pt-4 text-left text-sm font-medium text-[var(--nr-text)] transition-colors hover:text-[var(--nr-text)]"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#a1a1a6]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
               <MapPin className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <span>Set {activeField === 'pickup' ? 'pickup' : 'destination'} on map</span>
@@ -667,15 +667,15 @@ export function UnifiedBookingPanel({
 
       {/* Compact signature route summary on steps 2 & 3 */}
       {step !== 'locations' && pickup && destination && (
-        <div className="mb-4 flex items-stretch gap-3 rounded-xl border border-white/[0.06] bg-[#141415] px-3.5 py-3 text-xs">
+        <div className="mb-4 flex items-stretch gap-3 rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3.5 py-3 text-xs">
           <div className="flex flex-col items-center py-0.5" aria-hidden="true">
             <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
-            <span className="my-1 w-px flex-1 bg-white/20" />
+            <span className="my-1 w-px flex-1 bg-[var(--nr-border-strong)]" />
             <span className="h-2 w-2 rounded-xs bg-[#e5484d]" />
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="truncate font-medium text-[#ededed]">{pickup.address}</p>
-            <p className="truncate text-[#a1a1a6]">{destination.address}</p>
+            <p className="truncate font-medium text-[var(--nr-text)]">{pickup.address}</p>
+            <p className="truncate text-[var(--nr-secondary)]">{destination.address}</p>
           </div>
         </div>
       )}
@@ -687,24 +687,24 @@ export function UnifiedBookingPanel({
           <button
             type="button"
             onClick={() => handleSelectJourneyMode('direct')}
-            className="flex w-full items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#141415] p-4 text-left transition-colors hover:border-white/25 hover:bg-[#232325]"
+            className="flex w-full items-start justify-between gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-4 text-left transition-colors hover:border-[var(--nr-border-focus)] hover:bg-[var(--nr-raised)]"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#ededed]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-text)]">
                 <Car className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </span>
               <div>
-                <p className="text-sm font-medium text-[#ededed]">Direct Ride</p>
-                <p className="mt-0.5 font-mono text-xs text-[#a1a1a6] tabular-nums">
+                <p className="text-sm font-medium text-[var(--nr-text)]">Direct Ride</p>
+                <p className="mt-0.5 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
                   {formatDistance(directRes.route.distance_km)} · ~
                   {formatDuration(directRes.route.duration_min)}
                 </p>
-                <p className="mt-1 text-xs text-[#85858b]">Bike, Auto, Economy &amp; Premium</p>
+                <p className="mt-1 text-xs text-[var(--nr-muted)]">Bike, Auto, Economy &amp; Premium</p>
               </div>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-xs text-[#85858b]">From</p>
-              <p className="font-mono text-base font-medium text-[#ededed] tabular-nums">
+              <p className="text-xs text-[var(--nr-muted)]">From</p>
+              <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
                 {cheapestDirectFare ? formatCurrency(cheapestDirectFare) : '—'}
               </p>
             </div>
@@ -715,22 +715,22 @@ export function UnifiedBookingPanel({
             <button
               type="button"
               onClick={() => handleSelectJourneyMode('metro')}
-              className="flex w-full items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#141415] p-4 text-left transition-colors hover:border-[#4cc38a]/50 hover:bg-[#232325]"
+              className="flex w-full items-start justify-between gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-4 text-left transition-colors hover:border-[#4cc38a]/50 hover:bg-[var(--nr-raised)]"
             >
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#a1a1a6]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
                   <TrainFront className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 </span>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-[#ededed]">Metro + Ride</p>
+                    <p className="text-sm font-medium text-[var(--nr-text)]">Metro + Ride</p>
                     {metroRes.comparison.cheaper_option === 'metro' && (
-                      <span className="rounded-md border border-[#4cc38a]/25 bg-[#4cc38a]/12 px-1.5 py-0.5 font-mono text-xs text-[#4cc38a] tabular-nums">
+                      <span className="rounded-md border border-[#4cc38a]/25 bg-[#4cc38a]/12 px-1.5 py-0.5 font-mono text-xs text-[var(--nr-positive-text)] tabular-nums">
                         Save ₹{Math.abs(metroRes.comparison.cost_difference_inr)}
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-[#a1a1a6] tabular-nums">
+                  <p className="mt-0.5 text-xs text-[var(--nr-secondary)] tabular-nums">
                     {metroRes.metro_plan.origin_station.name} →{' '}
                     {metroRes.metro_plan.destination_station.name} · ~
                     {formatDuration(metroRes.metro_plan.total_time_min)}
@@ -739,7 +739,7 @@ export function UnifiedBookingPanel({
                     {metroRes.metro_plan.metro.segments.map((seg, i) => (
                       <span
                         key={`${seg.line_id}-${i}`}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#19191b] px-2 py-0.5 text-xs text-[#ededed]"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--nr-border)] bg-[var(--nr-card)] px-2 py-0.5 text-xs text-[var(--nr-text)]"
                       >
                         <span
                           className="h-2 w-2 rounded-full"
@@ -752,15 +752,15 @@ export function UnifiedBookingPanel({
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-xs text-[#85858b]">Est. total</p>
-                <p className="font-mono text-base font-medium text-[#ededed] tabular-nums">
+                <p className="text-xs text-[var(--nr-muted)]">Est. total</p>
+                <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
                   {formatCurrency(metroRes.metro_plan.total_fare)}
                 </p>
               </div>
             </button>
           ) : (
-            <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#141415] px-4 py-3 text-xs text-[#85858b]">
-              <span className="font-medium text-[#a1a1a6]">Metro + Ride:</span>{' '}
+            <div className="rounded-xl border border-dashed border-[var(--nr-border)] bg-[var(--nr-bg)] px-4 py-3 text-xs text-[var(--nr-muted)]">
+              <span className="font-medium text-[var(--nr-secondary)]">Metro + Ride:</span>{' '}
               {metroRes?.unavailable_reason || 'Not applicable for this route'}
             </div>
           )}
@@ -770,34 +770,34 @@ export function UnifiedBookingPanel({
             <button
               type="button"
               onClick={() => handleSelectJourneyMode('two_stage')}
-              className="flex w-full items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#141415] p-4 text-left transition-colors hover:border-[#a78bfa]/50 hover:bg-[#232325]"
+              className="flex w-full items-start justify-between gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-4 text-left transition-colors hover:border-[#a78bfa]/50 hover:bg-[var(--nr-raised)]"
             >
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#a1a1a6]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
                   <Split className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-[#ededed]">Two-Stage Ride</p>
-                  <p className="mt-0.5 text-xs text-[#a1a1a6] tabular-nums">
+                  <p className="text-sm font-medium text-[var(--nr-text)]">Two-Stage Ride</p>
+                  <p className="mt-0.5 text-xs text-[var(--nr-secondary)] tabular-nums">
                     Transfer at {twoStageRes.two_stage_plan.intermediate_point.name} · ~
                     {formatDuration(twoStageRes.two_stage_plan.combined_time_min)}
                   </p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#4cc38a]">
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--nr-positive-text)]">
                     <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Both drivers confirm before trip starts
                   </p>
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-xs text-[#85858b]">Est. total</p>
-                <p className="font-mono text-base font-medium text-[#ededed] tabular-nums">
+                <p className="text-xs text-[var(--nr-muted)]">Est. total</p>
+                <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
                   {formatCurrency(twoStageRes.two_stage_plan.combined_fare)}
                 </p>
               </div>
             </button>
           ) : (
-            <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#141415] px-4 py-3 text-xs text-[#85858b]">
-              <span className="font-medium text-[#a1a1a6]">Two-Stage Ride:</span>{' '}
+            <div className="rounded-xl border border-dashed border-[var(--nr-border)] bg-[var(--nr-bg)] px-4 py-3 text-xs text-[var(--nr-muted)]">
+              <span className="font-medium text-[var(--nr-secondary)]">Two-Stage Ride:</span>{' '}
               {twoStageRes?.unavailable_reason ||
                 'No split transfer option needed or available for this route'}
             </div>
@@ -811,8 +811,8 @@ export function UnifiedBookingPanel({
       {step === 'vehicles' && directRes && (
         <div className="animate-fade-up space-y-3">
           {selectedMode === 'metro' && metroRes?.metro_plan && (
-            <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-3.5 text-xs text-[#a1a1a6]">
-              <p className="flex items-center gap-2 font-medium text-[#ededed]">
+            <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3.5 text-xs text-[var(--nr-secondary)]">
+              <p className="flex items-center gap-2 font-medium text-[var(--nr-text)]">
                 <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
                 {metroRes.metro_plan.origin_station.name} →{' '}
                 {metroRes.metro_plan.destination_station.name}
@@ -822,15 +822,15 @@ export function UnifiedBookingPanel({
                 {formatCurrency(metroRes.metro_plan.metro.fare_inr)} + Last-mile{' '}
                 {formatCurrency(metroRes.metro_plan.last_mile.estimated_fare)}
               </p>
-              <p className="mt-1 text-xs text-[#85858b]">
+              <p className="mt-1 text-xs text-[var(--nr-muted)]">
                 Estimated metro time and slab fare (HMRL-derived prototype data, no live tracking)
               </p>
             </div>
           )}
 
           {selectedMode === 'two_stage' && twoStageRes?.two_stage_plan && (
-            <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-3.5 text-xs text-[#a1a1a6]">
-              <p className="flex items-center gap-2 font-medium text-[#ededed]">
+            <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3.5 text-xs text-[var(--nr-secondary)]">
+              <p className="flex items-center gap-2 font-medium text-[var(--nr-text)]">
                 <span className="h-2 w-2 rounded-full bg-[#a78bfa]" />
                 Transfer hub: {twoStageRes.two_stage_plan.intermediate_point.name}
               </p>
@@ -839,7 +839,7 @@ export function UnifiedBookingPanel({
                 {formatCurrency(twoStageRes.two_stage_plan.stage_2.estimated_fare)} · ~
                 {formatDuration(twoStageRes.two_stage_plan.combined_time_min)}
               </p>
-              <p className="mt-1 text-xs text-[#85858b]">
+              <p className="mt-1 text-xs text-[var(--nr-muted)]">
                 Both drivers must explicitly accept before the split journey is confirmed
               </p>
             </div>
@@ -863,29 +863,29 @@ export function UnifiedBookingPanel({
                   onClick={() => void handleSelectVehicle(cat.id)}
                   className={`flex w-full items-center gap-3.5 rounded-xl border p-3.5 text-left transition-colors ${
                     selected
-                      ? 'border-white/30 bg-[#232325] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                      : 'border-white/[0.08] bg-[#141415] hover:border-white/[0.16] hover:bg-[#19191b]'
+                      ? 'border-[var(--nr-border-focus)] bg-[var(--nr-raised)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                      : 'border-[var(--nr-border)] bg-[var(--nr-bg)] hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-card)]'
                   }`}
                 >
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border ${
                       selected
-                        ? 'border-white/10 bg-[#ededed] text-[#0f0f10]'
-                        : 'border-white/[0.06] bg-[#232325] text-[#a1a1a6]'
+                        ? 'border-[var(--nr-border)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                        : 'border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]'
                     }`}
                   >
                     <VehicleIcon id={cat.id} className="h-[18px] w-[18px]" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[#ededed]">{cat.name}</span>
-                      <span className="inline-flex items-center gap-1 font-mono text-xs text-[#85858b] tabular-nums">
+                      <span className="text-sm font-medium text-[var(--nr-text)]">{cat.name}</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--nr-muted)] tabular-nums">
                         <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
                         {cat.capacity}
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[#85858b]">{cat.description}</p>
-                    <p className="mt-0.5 font-mono text-xs text-[#a1a1a6] tabular-nums">
+                    <p className="mt-0.5 truncate text-xs text-[var(--nr-muted)]">{cat.description}</p>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
                       {cat.online_drivers_count > 0
                         ? `${cat.online_drivers_count} nearby`
                         : 'No drivers nearby'}
@@ -901,15 +901,15 @@ export function UnifiedBookingPanel({
                   <div className="shrink-0 text-right">
                     {updatingModeFare && selected ? (
                       <Loader2
-                        className="h-4 w-4 animate-spin text-[#85858b]"
+                        className="h-4 w-4 animate-spin text-[var(--nr-muted)]"
                         strokeWidth={1.5}
                       />
                     ) : displayedFare !== null ? (
-                      <p className="font-mono text-base font-medium text-[#ededed] tabular-nums">
+                      <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
                         {formatCurrency(displayedFare)}
                       </p>
                     ) : (
-                      <p className="text-xs font-medium text-[#85858b]">Select</p>
+                      <p className="text-xs font-medium text-[var(--nr-muted)]">Select</p>
                     )}
                   </div>
                 </button>

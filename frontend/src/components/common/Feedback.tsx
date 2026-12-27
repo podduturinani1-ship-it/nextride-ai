@@ -16,14 +16,14 @@ export function StatusBanner({
 }: StatusBannerProps) {
   const styles =
     variant === 'warning'
-      ? 'border-[#e5a93b]/25 bg-[#e5a93b]/[0.08] text-[#e5c17a]'
+      ? 'border-[var(--nr-warning)]/30 bg-[var(--nr-warning)]/10 text-[var(--nr-warning-text)]'
       : variant === 'error'
-        ? 'border-[#e5484d]/25 bg-[#e5484d]/[0.08] text-[#f09b9e]'
+        ? 'border-[var(--nr-negative)]/30 bg-[var(--nr-negative)]/10 text-[var(--nr-negative-text)]'
         : variant === 'success'
-          ? 'border-[#4cc38a]/25 bg-[#4cc38a]/[0.08] text-[#84d9ae]'
+          ? 'border-[var(--nr-positive)]/30 bg-[var(--nr-positive)]/10 text-[var(--nr-positive-text)]'
           : variant === 'database'
-            ? 'border-white/[0.08] bg-[#19191b] text-[#a1a1a6]'
-            : 'border-white/[0.08] bg-[#232325] text-[#ededed]'
+            ? 'border-[var(--nr-border)] bg-[var(--nr-card)] text-[var(--nr-secondary)]'
+            : 'border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-text)]'
 
   const Icon =
     variant === 'warning' || variant === 'error'
@@ -64,12 +64,12 @@ export function EmptyState({
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.1] bg-[#19191b] px-6 py-12 text-center">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-white/[0.08] bg-[#232325] text-[#a1a1a6]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-6 py-12 text-center shadow-[var(--nr-shadow-card)]">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
         {icon}
       </div>
-      <h3 className="text-base font-medium text-[#ededed]">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-sm text-[#a1a1a6]">{description}</p>
+      <h3 className="text-base font-medium text-[var(--nr-text)]">{title}</h3>
+      <p className="mt-1.5 max-w-sm text-sm text-[var(--nr-secondary)]">{description}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>
   )
@@ -89,22 +89,22 @@ export function Modal({
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-[950] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[950] flex items-end justify-center bg-[var(--nr-backdrop)] p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="animate-fade-up max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-white/[0.1] bg-[#19191b] p-6 text-[#ededed] sm:rounded-2xl"
+        className="animate-fade-up max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] p-6 text-[var(--nr-text)] shadow-[var(--nr-shadow-panel)] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-medium text-[#ededed]">{title}</h2>
+          <h2 className="text-lg font-medium text-[var(--nr-text)]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#232325] text-[#a1a1a6] transition-colors hover:text-[#ededed]"
+            className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-secondary)] transition-colors hover:text-[var(--nr-text)]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />

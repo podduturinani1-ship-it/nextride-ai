@@ -88,13 +88,13 @@ export function ActiveJourneyTracker({
   }
 
   return (
-    <div className="animate-fade-up space-y-3.5 rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
+    <div className="animate-fade-up space-y-3.5 rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-xs text-[#85858b] tabular-nums">
+          <p className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
             Journey {journey.journey_code}
           </p>
-          <h2 className="mt-1 text-lg font-medium text-[#ededed]">
+          <h2 className="mt-1 text-lg font-medium text-[var(--nr-text)]">
             {STAGE_LABEL[journey.status] || journey.status}
           </h2>
         </div>
@@ -115,30 +115,30 @@ export function ActiveJourneyTracker({
       <div
         className={`rounded-xl border p-3.5 text-xs ${
           journey.status.startsWith('first_mile') || journey.status === 'awaiting_first_mile_driver'
-            ? 'border-white/25 bg-[#232325]'
-            : 'border-white/[0.06] bg-[#141415]'
+            ? 'border-[var(--nr-border-focus)] bg-[var(--nr-raised)]'
+            : 'border-[var(--nr-border-subtle)] bg-[var(--nr-bg)]'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-medium text-[#ededed]">
-            <Car className="h-4 w-4 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--nr-text)]">
+            <Car className="h-4 w-4 text-[var(--nr-secondary)]" strokeWidth={1.5} />
             1. First-mile to {originSt.name}
           </span>
-          <span className="capitalize text-[#85858b]">
+          <span className="capitalize text-[var(--nr-muted)]">
             {fm ? fm.status.replace('_', ' ') : '—'}
           </span>
         </div>
         {fm?.driver && (
-          <div className="mt-1.5 space-y-0.5 text-[#a1a1a6]">
+          <div className="mt-1.5 space-y-0.5 text-[var(--nr-secondary)]">
             <p>
-              Driver: <span className="text-[#ededed]">{fm.driver.name}</span> ·{' '}
+              Driver: <span className="text-[var(--nr-text)]">{fm.driver.name}</span> ·{' '}
               {fm.driver.vehicle_model} ({fm.driver.vehicle_plate})
               {fm.driver.phone_masked && ` · ${fm.driver.phone_masked}`}
             </p>
             {(journey.status === 'first_mile_assigned' || journey.status === 'first_mile_in_progress') && (() => {
               const f = describeDriverLocation(fm.driver.current_location)
               return (
-                <p className="text-[11px] text-[#85858b]">
+                <p className="text-[11px] text-[var(--nr-muted)]">
                   {f
                     ? `${f.sourceLabel}${f.isStale ? ' · Stale' : ''} · ${f.ageLabel}`
                     : 'Live driver GPS unavailable'}
@@ -148,7 +148,7 @@ export function ActiveJourneyTracker({
           </div>
         )}
         {journey.status === 'awaiting_first_mile_driver' && (
-          <p className="mt-1.5 text-[#e5c17a]">
+          <p className="mt-1.5 text-[var(--nr-warning-text)]">
             Waiting for a nearby driver.
           </p>
         )}
@@ -160,16 +160,16 @@ export function ActiveJourneyTracker({
           journey.status === 'awaiting_metro_journey' ||
           journey.status === 'metro_in_progress' ||
           journey.status === 'approaching_destination_station'
-            ? 'border-white/25 bg-[#232325]'
-            : 'border-white/[0.06] bg-[#141415]'
+            ? 'border-[var(--nr-border-focus)] bg-[var(--nr-raised)]'
+            : 'border-[var(--nr-border-subtle)] bg-[var(--nr-bg)]'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-medium text-[#ededed]">
-            <TrainFront className="h-4 w-4 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--nr-text)]">
+            <TrainFront className="h-4 w-4 text-[var(--nr-secondary)]" strokeWidth={1.5} />
             2. Metro: {originSt.name} → {destSt.name}
           </span>
-          <span className="font-mono font-medium text-[#ededed] tabular-nums">
+          <span className="font-mono font-medium text-[var(--nr-text)] tabular-nums">
             {formatCurrency(journey.plan.metro.fare_inr)}
           </span>
         </div>
@@ -178,7 +178,7 @@ export function ActiveJourneyTracker({
           {journey.plan.metro.segments.map((seg, i) => (
             <span
               key={`${seg.line_id}-${i}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#19191b] px-2 py-0.5 text-xs text-[#ededed] tabular-nums"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--nr-border)] bg-[var(--nr-card)] px-2 py-0.5 text-xs text-[var(--nr-text)] tabular-nums"
             >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: seg.color }} />
               {seg.line_name} ({seg.stops_count} stops)
@@ -204,14 +204,14 @@ export function ActiveJourneyTracker({
           journey.status === 'approaching_destination_station') && (
           <div className="mt-3 space-y-2.5">
             {journey.metro_tracking && (
-              <div className="rounded-[10px] border border-white/[0.06] bg-[#141415] p-3">
-                <p className="font-medium text-[#ededed] tabular-nums">
+              <div className="rounded-[10px] border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-3">
+                <p className="font-medium text-[var(--nr-text)] tabular-nums">
                   Est. to {destSt.name}:{' '}
                   {journey.metro_tracking.manual_arrival_confirmed
                     ? 'Arrival confirmed manually'
                     : `~${journey.metro_tracking.distance_to_dest_station_km} km · ~${formatDuration(journey.metro_tracking.eta_to_dest_station_min)}`}
                 </p>
-                <p className="mt-1 text-xs text-[#85858b]">
+                <p className="mt-1 text-xs text-[var(--nr-muted)]">
                   Browser GPS updates only while permission is granted and this tab stays open. No
                   live train tracking API is connected; tunnels may interrupt GPS.
                 </p>
@@ -219,7 +219,7 @@ export function ActiveJourneyTracker({
             )}
 
             {gpsNotice && (
-              <div className="flex items-start gap-2 rounded-[10px] border border-[#e5a93b]/25 bg-[#e5a93b]/[0.08] px-3 py-2 text-xs text-[#e5c17a]">
+              <div className="flex items-start gap-2 rounded-[10px] border border-[#e5a93b]/25 bg-[#e5a93b]/[0.08] px-3 py-2 text-xs text-[var(--nr-warning-text)]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{gpsNotice}</span>
               </div>
@@ -250,31 +250,31 @@ export function ActiveJourneyTracker({
           journey.status.startsWith('last_mile') ||
           journey.status === 'awaiting_last_mile_driver' ||
           journey.status === 'approaching_destination_station'
-            ? 'border-[#4cc38a]/40 bg-[#232325]'
-            : 'border-white/[0.06] bg-[#141415]'
+            ? 'border-[#4cc38a]/40 bg-[var(--nr-raised)]'
+            : 'border-[var(--nr-border-subtle)] bg-[var(--nr-bg)]'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-medium text-[#ededed]">
-            <Car className="h-4 w-4 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--nr-text)]">
+            <Car className="h-4 w-4 text-[var(--nr-secondary)]" strokeWidth={1.5} />
             3. Last-mile from {destSt.name}
           </span>
-          <span className="capitalize text-[#85858b]">
+          <span className="capitalize text-[var(--nr-muted)]">
             {lm ? lm.status.replace('_', ' ') : 'Pending'}
           </span>
         </div>
 
         {lm?.driver && (
-          <div className="mt-1.5 space-y-0.5 text-[#a1a1a6]">
+          <div className="mt-1.5 space-y-0.5 text-[var(--nr-secondary)]">
             <p>
-              Driver: <span className="text-[#ededed]">{lm.driver.name}</span> ·{' '}
+              Driver: <span className="text-[var(--nr-text)]">{lm.driver.name}</span> ·{' '}
               {lm.driver.vehicle_model} ({lm.driver.vehicle_plate})
               {lm.driver.phone_masked && ` · ${lm.driver.phone_masked}`}
             </p>
             {(journey.status === 'last_mile_assigned' || journey.status === 'last_mile_in_progress') && (() => {
               const f = describeDriverLocation(lm.driver.current_location)
               return (
-                <p className="text-[11px] text-[#85858b]">
+                <p className="text-[11px] text-[var(--nr-muted)]">
                   {f
                     ? `${f.sourceLabel}${f.isStale ? ' · Stale' : ''} · ${f.ageLabel}`
                     : 'Live driver GPS unavailable'}
@@ -320,15 +320,15 @@ export function ActiveJourneyTracker({
         )}
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#141415] px-3.5 py-3 text-xs">
-        <span className="text-[#85858b]">Est. combined total</span>
-        <span className="font-mono text-sm font-medium text-[#ededed] tabular-nums">
+      <div className="flex items-center justify-between rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3.5 py-3 text-xs">
+        <span className="text-[var(--nr-muted)]">Est. combined total</span>
+        <span className="font-mono text-sm font-medium text-[var(--nr-text)] tabular-nums">
           {formatCurrency(journey.plan.total_fare)} · ~{formatDuration(journey.plan.total_time_min)}
         </span>
       </div>
 
       {journey.status === 'cancelled' && (
-        <div className="flex items-center gap-2 rounded-[10px] border border-[#e5484d]/25 bg-[#e5484d]/[0.08] px-3.5 py-2.5 text-xs text-[#f09b9e]">
+        <div className="flex items-center gap-2 rounded-[10px] border border-[#e5484d]/25 bg-[#e5484d]/[0.08] px-3.5 py-2.5 text-xs text-[var(--nr-negative-text)]">
           <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>Journey cancelled.</span>
         </div>
@@ -362,7 +362,7 @@ export function ActiveJourneyTracker({
         title="Cancel this Metro + Ride journey?"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#a1a1a6]">
+          <p className="text-sm text-[var(--nr-secondary)]">
             This will cancel the journey and any linked ride legs that have not yet started.
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

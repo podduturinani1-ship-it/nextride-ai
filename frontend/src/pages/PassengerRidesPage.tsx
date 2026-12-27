@@ -32,10 +32,10 @@ export function PassengerRidesPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--nr-text)] sm:text-3xl">
             My rides
           </h1>
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-1 text-sm text-[var(--nr-muted)]">
             View active trips, completed journeys, and fare receipts.
           </p>
         </div>
@@ -55,7 +55,7 @@ export function PassengerRidesPage() {
 
       {loading ? (
         <div className="flex h-56 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--nr-muted)]" />
         </div>
       ) : rides.length === 0 ? (
         <div className="mt-8">
@@ -77,24 +77,24 @@ export function PassengerRidesPage() {
               key={ride.id}
               type="button"
               onClick={() => setSelected(ride)}
-              className="flex w-full flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5 text-left transition hover:border-neutral-400 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between"
+              className="flex w-full flex-col gap-4 rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5 text-left transition hover:border-[var(--nr-border-strong)] hover:shadow-sm sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={ride.status} />
-                  <span className="text-xs font-medium text-neutral-500">
+                  <span className="text-xs font-medium text-[var(--nr-muted)]">
                     {ride.booking_code} · {formatCategoryLabel(ride.category)}
                   </span>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-xs text-[var(--nr-muted)]">
                     {formatDateTime(ride.created_at)}
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <p className="flex items-center gap-2 text-sm font-medium text-neutral-950">
+                  <p className="flex items-center gap-2 text-sm font-medium text-[var(--nr-text)]">
                     <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-950" />
                     <span className="truncate">{ride.pickup.address}</span>
                   </p>
-                  <p className="flex items-center gap-2 text-sm text-neutral-600">
+                  <p className="flex items-center gap-2 text-sm text-[var(--nr-secondary)]">
                     <span className="h-2 w-2 shrink-0 rounded-[2px] bg-emerald-600" />
                     <span className="truncate">{ride.destination.address}</span>
                   </p>
@@ -102,10 +102,10 @@ export function PassengerRidesPage() {
               </div>
 
               <div className="shrink-0 text-left sm:text-right">
-                <p className="text-lg font-bold text-neutral-950">
+                <p className="text-lg font-bold text-[var(--nr-text)]">
                   {formatCurrency(ride.fare_final ?? ride.fare_estimated, ride.currency)}
                 </p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-[var(--nr-muted)]">
                   {formatDistance(ride.distance_km)} · {formatDuration(ride.duration_min)}
                 </p>
               </div>
@@ -123,50 +123,50 @@ export function PassengerRidesPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <StatusBadge status={selected.status} />
-              <span className="text-xl font-bold text-neutral-950">
+              <span className="text-xl font-bold text-[var(--nr-text)]">
                 {formatCurrency(selected.fare_final ?? selected.fare_estimated, selected.currency)}
               </span>
             </div>
 
-            <div className="space-y-2.5 rounded-xl bg-neutral-50 p-4 text-sm">
+            <div className="space-y-2.5 rounded-xl bg-[var(--nr-bg)] p-4 text-sm">
               <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-900" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nr-text)]" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-neutral-400">Pickup</p>
-                  <p className="font-medium text-neutral-950">{selected.pickup.address}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[var(--nr-muted)]">Pickup</p>
+                  <p className="font-medium text-[var(--nr-text)]">{selected.pickup.address}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                  <p className="text-[11px] uppercase tracking-wider text-[var(--nr-muted)]">
                     Destination
                   </p>
-                  <p className="font-medium text-neutral-950">{selected.destination.address}</p>
+                  <p className="font-medium text-[var(--nr-text)]">{selected.destination.address}</p>
                 </div>
               </div>
             </div>
 
             {selected.driver && (
-              <div className="rounded-xl border border-neutral-200 p-3.5 text-sm">
-                <p className="text-xs font-medium text-neutral-500">Driver</p>
-                <p className="mt-0.5 font-semibold text-neutral-950">{selected.driver.name}</p>
-                <p className="text-xs text-neutral-600">
+              <div className="rounded-xl border border-[var(--nr-border)] p-3.5 text-sm">
+                <p className="text-xs font-medium text-[var(--nr-muted)]">Driver</p>
+                <p className="mt-0.5 font-semibold text-[var(--nr-text)]">{selected.driver.name}</p>
+                <p className="text-xs text-[var(--nr-secondary)]">
                   {selected.driver.vehicle_model} · {selected.driver.vehicle_plate}
                 </p>
               </div>
             )}
 
             <div>
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--nr-muted)]">
                 <Clock className="h-3.5 w-3.5" />
                 Timeline
               </p>
-              <div className="space-y-2 border-l-2 border-neutral-200 pl-3.5 text-xs">
+              <div className="space-y-2 border-l-2 border-[var(--nr-border)] pl-3.5 text-xs">
                 {selected.status_history.map((h, i) => (
                   <div key={i}>
-                    <p className="font-medium text-neutral-900">{h.note}</p>
-                    <p className="text-neutral-400">{formatDateTime(h.timestamp)}</p>
+                    <p className="font-medium text-[var(--nr-text)]">{h.note}</p>
+                    <p className="text-[var(--nr-muted)]">{formatDateTime(h.timestamp)}</p>
                   </div>
                 ))}
               </div>

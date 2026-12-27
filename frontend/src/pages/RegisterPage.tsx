@@ -73,13 +73,13 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-120px)] max-w-md items-center px-4 py-10">
-      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#19191b] p-6">
-        <h1 className="text-2xl font-medium tracking-tight text-[#ededed]">Create your account</h1>
-        <p className="mt-1.5 text-sm text-[#a1a1a6]">
+      <div className="w-full rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-6">
+        <h1 className="text-2xl font-medium tracking-tight text-[var(--nr-text)]">Create your account</h1>
+        <p className="mt-1.5 text-sm text-[var(--nr-secondary)]">
           Join NextRide AI as a passenger or driver partner
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-[10px] border border-white/[0.06] bg-[#141415] p-1">
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-[10px] border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-1">
           <button
             type="button"
             onClick={() => {
@@ -88,8 +88,8 @@ export function RegisterPage() {
             }}
             className={`flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm font-medium transition-colors ${
               role === 'passenger'
-                ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                : 'text-[#85858b] hover:text-[#ededed]'
+                ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                : 'text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
             }`}
           >
             <User className="h-4 w-4" strokeWidth={1.5} />
@@ -103,8 +103,8 @@ export function RegisterPage() {
             }}
             className={`flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm font-medium transition-colors ${
               role === 'driver'
-                ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                : 'text-[#85858b] hover:text-[#ededed]'
+                ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                : 'text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
             }`}
           >
             <Car className="h-4 w-4" strokeWidth={1.5} />
@@ -153,9 +153,9 @@ export function RegisterPage() {
           />
 
           {role === 'driver' && (
-            <div className="space-y-3 border-t border-white/[0.06] pt-4">
+            <div className="space-y-3 border-t border-[var(--nr-border-subtle)] pt-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#ededed]">
+                <label className="mb-2 block text-sm font-medium text-[var(--nr-text)]">
                   Vehicle category
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -166,8 +166,8 @@ export function RegisterPage() {
                       onClick={() => setVehicleType(cat)}
                       className={`h-9 rounded-[8px] border text-xs font-medium capitalize transition-colors ${
                         vehicleType === cat
-                          ? 'border-white/20 bg-[#ededed] text-[#0f0f10]'
-                          : 'border-white/[0.08] bg-[#141415] text-[#a1a1a6] hover:text-[#ededed]'
+                          ? 'border-[var(--nr-border-strong)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                          : 'border-[var(--nr-border)] bg-[var(--nr-bg)] text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
                       }`}
                     >
                       {cat}
@@ -201,11 +201,11 @@ export function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#85858b]">
+        <p className="mt-5 text-center text-sm text-[var(--nr-muted)]">
           Already have an account?{' '}
           <Link
             to={`/login?role=${role}`}
-            className="font-medium text-[#ededed] underline underline-offset-4"
+            className="font-medium text-[var(--nr-text)] underline underline-offset-4"
           >
             Sign in
           </Link>

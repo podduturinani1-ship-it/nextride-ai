@@ -81,13 +81,13 @@ export function ServicesPage() {
     <PassengerAppShell>
       <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-medium tracking-tight text-[#ededed]">Services</h1>
-          <p className="mt-1.5 text-sm text-[#a1a1a6]">Go anywhere, your way</p>
+          <h1 className="text-3xl font-medium tracking-tight text-[var(--nr-text)]">Services</h1>
+          <p className="mt-1.5 text-sm text-[var(--nr-secondary)]">Go anywhere, your way</p>
         </div>
 
         {/* Journey modes (tight, balanced rows — no oversized empty card gaps) */}
         <section>
-          <h2 className="mb-3 text-xs font-medium text-[#85858b]">Journey modes</h2>
+          <h2 className="mb-3 text-xs font-medium text-[var(--nr-muted)]">Journey modes</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {JOURNEY_MODES.map((tile) => {
               const Icon = tile.icon
@@ -96,14 +96,14 @@ export function ServicesPage() {
                   key={tile.title}
                   type="button"
                   onClick={() => go(tile)}
-                  className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#19191b] p-5 text-left transition-colors hover:border-white/20 hover:bg-[#232325]"
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5 text-left transition-colors hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-raised)]"
                 >
                   <div className="flex w-full items-center justify-between gap-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#ededed]">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-text)]">
                       <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                     </span>
                     {tile.badge && (
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#141415] px-2 py-0.5 text-xs text-[#a1a1a6]">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--nr-border)] bg-[var(--nr-bg)] px-2 py-0.5 text-xs text-[var(--nr-secondary)]">
                         {tile.dotColor && (
                           <span
                             className="h-1.5 w-1.5 rounded-full"
@@ -115,8 +115,8 @@ export function ServicesPage() {
                     )}
                   </div>
                   <div>
-                    <p className="text-base font-medium text-[#ededed]">{tile.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#85858b]">{tile.subtitle}</p>
+                    <p className="text-base font-medium text-[var(--nr-text)]">{tile.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--nr-muted)]">{tile.subtitle}</p>
                   </div>
                 </button>
               )
@@ -126,7 +126,7 @@ export function ServicesPage() {
 
         {/* Vehicle categories */}
         <section className="mt-8">
-          <h2 className="mb-3 text-xs font-medium text-[#85858b]">Vehicle categories</h2>
+          <h2 className="mb-3 text-xs font-medium text-[var(--nr-muted)]">Vehicle categories</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {VEHICLE_CLASSES.map((tile) => {
               const Icon = tile.icon
@@ -135,14 +135,14 @@ export function ServicesPage() {
                   key={tile.title}
                   type="button"
                   onClick={() => go(tile)}
-                  className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#19191b] p-4 text-left transition-colors hover:border-white/20 hover:bg-[#232325]"
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-4 text-left transition-colors hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-raised)]"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#a1a1a6]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-[#ededed]">{tile.title}</p>
-                    <p className="mt-0.5 text-xs text-[#85858b]">{tile.subtitle}</p>
+                    <p className="text-sm font-medium text-[var(--nr-text)]">{tile.title}</p>
+                    <p className="mt-0.5 text-xs text-[var(--nr-muted)]">{tile.subtitle}</p>
                   </div>
                 </button>
               )
@@ -150,7 +150,7 @@ export function ServicesPage() {
           </div>
         </section>
 
-        <p className="mt-8 rounded-xl border border-white/[0.08] bg-[#19191b] px-4 py-3 text-xs leading-relaxed text-[#85858b]">
+        <p className="mt-8 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-4 py-3 text-xs leading-relaxed text-[var(--nr-muted)]">
           NextRide AI currently operates across Hyderabad and selected outer corridors. Fares,
           pickup ETAs, metro travel times, and split-route demand scores are prototype estimates.
         </p>

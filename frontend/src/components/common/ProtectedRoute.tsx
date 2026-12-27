@@ -17,7 +17,7 @@ export function ProtectedRoute({
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--nr-muted)]" />
       </div>
     )
   }

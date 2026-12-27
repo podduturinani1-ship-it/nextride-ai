@@ -650,17 +650,17 @@ export function PassengerDashboard() {
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <div className={`min-w-0 space-y-4 lg:col-span-5 ${hasActiveFlow || isActiveRoute ? 'order-2 lg:order-1' : ''}`}>
             {loadingRide ? (
-              <div className="flex h-72 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#19191b]">
-                <Loader2 className="h-5 w-5 animate-spin text-[#85858b]" strokeWidth={1.5} />
+              <div className="flex h-72 items-center justify-center rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)]">
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} />
               </div>
             ) : activeTwoStage ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#A7A7A7]">Live updates</span>
+                  <span className="text-xs font-medium text-[var(--nr-secondary)]">Live updates</span>
                   <button
                     type="button"
                     onClick={handleManualRefresh}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[#D4D4D4] transition hover:bg-[#242424]"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[var(--nr-secondary)] transition hover:bg-[var(--nr-card)]"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                     Refresh
@@ -696,11 +696,11 @@ export function PassengerDashboard() {
             ) : activeJourney ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#A7A7A7]">Live updates</span>
+                  <span className="text-xs font-medium text-[var(--nr-secondary)]">Live updates</span>
                   <button
                     type="button"
                     onClick={handleManualRefresh}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[#D4D4D4] transition hover:bg-[#242424]"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[var(--nr-secondary)] transition hover:bg-[var(--nr-card)]"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                     Refresh
@@ -750,11 +750,11 @@ export function PassengerDashboard() {
             ) : activeRide ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#A7A7A7]">Live updates</span>
+                  <span className="text-xs font-medium text-[var(--nr-secondary)]">Live updates</span>
                   <button
                     type="button"
                     onClick={handleManualRefresh}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[#D4D4D4] transition hover:bg-[#242424]"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[var(--nr-secondary)] transition hover:bg-[var(--nr-card)]"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                     Refresh

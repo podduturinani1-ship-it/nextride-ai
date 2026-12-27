@@ -62,8 +62,8 @@ export function DriverEarningsPage() {
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-medium tracking-tight text-[#ededed]">Earnings</h1>
-          <p className="mt-1.5 text-sm text-[#a1a1a6]">
+          <h1 className="text-3xl font-medium tracking-tight text-[var(--nr-text)]">Earnings</h1>
+          <p className="mt-1.5 text-sm text-[var(--nr-secondary)]">
             Gross fares from completed rides (prototype estimate, not net payout)
           </p>
         </div>
@@ -99,43 +99,43 @@ export function DriverEarningsPage() {
           {[0, 1, 2].map((idx) => (
             <div
               key={idx}
-              className="h-[104px] rounded-2xl border border-white/[0.08] bg-[#19191b] p-5"
+              className="h-[104px] rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5"
             >
-              <div className="h-3.5 w-24 rounded bg-[#232325]" />
-              <div className="mt-4 h-7 w-32 rounded bg-[#232325]" />
+              <div className="h-3.5 w-24 rounded bg-[var(--nr-raised)]" />
+              <div className="mt-4 h-7 w-32 rounded bg-[var(--nr-raised)]" />
             </div>
           ))}
         </div>
       ) : (
         !hasError && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
-              <p className="text-xs text-[#85858b]">Today gross fares (IST)</p>
-              <p className="mt-2 font-mono text-[28px] font-medium leading-none text-[#ededed] tabular-nums">
+            <div className="rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
+              <p className="text-xs text-[var(--nr-muted)]">Today gross fares (IST)</p>
+              <p className="mt-2 font-mono text-[28px] font-medium leading-none text-[var(--nr-text)] tabular-nums">
                 {formatCurrency(todayGross)}
               </p>
-              <p className="mt-2 text-xs text-[#a1a1a6]">
+              <p className="mt-2 text-xs text-[var(--nr-secondary)]">
                 {todayCount} completed {todayCount === 1 ? 'ride' : 'rides'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
-              <p className="text-xs text-[#85858b]">All-time gross fares</p>
-              <p className="mt-2 font-mono text-[28px] font-medium leading-none text-[#ededed] tabular-nums">
+            <div className="rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
+              <p className="text-xs text-[var(--nr-muted)]">All-time gross fares</p>
+              <p className="mt-2 font-mono text-[28px] font-medium leading-none text-[var(--nr-text)] tabular-nums">
                 {formatCurrency(earnings?.total_earnings ?? 0, earnings?.currency || 'INR')}
               </p>
-              <p className="mt-2 text-xs text-[#a1a1a6]">
+              <p className="mt-2 text-xs text-[var(--nr-secondary)]">
                 {earnings?.completed_rides ?? 0} completed{' '}
                 {(earnings?.completed_rides ?? 0) === 1 ? 'ride' : 'rides'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
-              <p className="text-xs text-[#85858b]">Average gross fare</p>
-              <p className="mt-2 font-mono text-[28px] font-medium leading-none text-[#ededed] tabular-nums">
+            <div className="rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
+              <p className="text-xs text-[var(--nr-muted)]">Average gross fare</p>
+              <p className="mt-2 font-mono text-[28px] font-medium leading-none text-[var(--nr-text)] tabular-nums">
                 {formatCurrency(earnings?.average_fare ?? 0, earnings?.currency || 'INR')}
               </p>
-              <p className="mt-2 font-mono text-xs text-[#a1a1a6] tabular-nums">
+              <p className="mt-2 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
                 {formatDistance(earnings?.total_distance_km ?? 0)} total
               </p>
             </div>
@@ -147,7 +147,7 @@ export function DriverEarningsPage() {
       {!hasError && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-medium text-[#ededed]">Completed rides breakdown</h2>
+            <h2 className="text-base font-medium text-[var(--nr-text)]">Completed rides breakdown</h2>
             <div className="flex gap-2" role="group" aria-label="Filter earnings by date">
               {(
                 [
@@ -162,8 +162,8 @@ export function DriverEarningsPage() {
                   onClick={() => setDateFilter(item.key)}
                   className={`min-h-[36px] shrink-0 rounded-[8px] px-3 text-xs font-medium transition-colors ${
                     dateFilter === item.key
-                      ? 'bg-[#ededed] text-[#0f0f10]'
-                      : 'border border-white/[0.08] bg-[#19191b] text-[#a1a1a6] hover:text-[#ededed]'
+                      ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                      : 'border border-[var(--nr-border)] bg-[var(--nr-card)] text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
                   }`}
                 >
                   {item.label}
@@ -173,12 +173,12 @@ export function DriverEarningsPage() {
           </div>
 
           {!isLoading && filteredRides.length > 0 && (
-            <div className="flex items-center justify-between rounded-[10px] border border-white/[0.06] bg-[#19191b] px-4 py-2.5 text-xs">
-              <span className="text-[#a1a1a6]">
+            <div className="flex items-center justify-between rounded-[10px] border border-[var(--nr-border-subtle)] bg-[var(--nr-card)] px-4 py-2.5 text-xs">
+              <span className="text-[var(--nr-secondary)]">
                 Showing {filteredRides.length} {filteredRides.length === 1 ? 'ride' : 'rides'}
                 {rides.length >= 50 && ' (latest 50 loaded from server)'}
               </span>
-              <span className="font-mono font-medium text-[#ededed] tabular-nums">
+              <span className="font-mono font-medium text-[var(--nr-text)] tabular-nums">
                 Subtotal: {formatCurrency(filteredGross)}
               </span>
             </div>
@@ -189,7 +189,7 @@ export function DriverEarningsPage() {
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="h-20 rounded-xl border border-white/[0.08] bg-[#19191b]"
+                  className="h-20 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)]"
                 />
               ))}
             </div>
@@ -200,35 +200,35 @@ export function DriverEarningsPage() {
               description="Completed rides and their gross fare estimates will appear here."
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#19191b]">
+            <div className="overflow-hidden rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)]">
               {filteredRides.map((ride, index) => (
                 <div
                   key={ride.id}
                   className={`flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                    index > 0 ? 'border-t border-white/[0.06]' : ''
+                    index > 0 ? 'border-t border-[var(--nr-border-subtle)]' : ''
                   }`}
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-[#ededed] tabular-nums">
+                      <span className="font-mono text-xs text-[var(--nr-text)] tabular-nums">
                         {ride.booking_code}
                       </span>
                       <Badge variant="neutral">{formatTripTypeLabel(ride.trip_type)}</Badge>
-                      <span className="font-mono text-xs text-[#85858b] tabular-nums">
+                      <span className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
                         {formatKolkataDate(ride.completed_at || ride.updated_at)} ·{' '}
                         {formatKolkataTime(ride.completed_at || ride.updated_at)}
                       </span>
                     </div>
-                    <p className="truncate text-sm text-[#a1a1a6]">
+                    <p className="truncate text-sm text-[var(--nr-secondary)]">
                       {ride.pickup.address.split(',')[0]} → {ride.destination.address.split(',')[0]}
                     </p>
                   </div>
 
                   <div className="shrink-0 text-left sm:text-right">
-                    <p className="font-mono text-base font-medium text-[#ededed] tabular-nums">
+                    <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
                       {formatCurrency(ride.fare_final ?? ride.fare_estimated, ride.currency)}
                     </p>
-                    <p className="font-mono text-xs text-[#85858b] tabular-nums">
+                    <p className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
                       {formatCategoryLabel(ride.category)} · {formatDistance(ride.distance_km)} ·{' '}
                       {formatDuration(ride.duration_min)}
                     </p>
@@ -238,7 +238,7 @@ export function DriverEarningsPage() {
             </div>
           )}
 
-          <p className="text-xs text-[#85858b]">
+          <p className="text-xs text-[var(--nr-muted)]">
             All amounts represent estimated gross fares calculated for completed rides in this
             prototype. No platform fees, taxes, commissions, or payouts are applied.
           </p>

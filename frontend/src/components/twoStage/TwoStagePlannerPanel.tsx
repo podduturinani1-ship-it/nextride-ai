@@ -153,16 +153,16 @@ export function TwoStagePlannerPanel({
   const cmp = result?.comparison || null
 
   return (
-    <div className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+    <div className="flex flex-col rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5 shadow-sm">
       <div className="mb-4">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800">
           <Split className="h-3 w-3" />
           Remote Destinations · Stage 2B
         </div>
-        <h2 className="mt-2 text-xl font-bold tracking-tight text-neutral-950">
+        <h2 className="mt-2 text-xl font-bold tracking-tight text-[var(--nr-text)]">
           Two-Stage Ride Allocation
         </h2>
-        <p className="mt-0.5 text-xs text-neutral-500">
+        <p className="mt-0.5 text-xs text-[var(--nr-muted)]">
           Splits remote trips at a safe high-activity transfer hub. Both drivers must accept before confirmation.
         </p>
       </div>
@@ -198,7 +198,7 @@ export function TwoStagePlannerPanel({
       </div>
 
       <div className="mt-3.5">
-        <p className="mb-1.5 text-[11px] font-medium text-neutral-500">Vehicle category</p>
+        <p className="mb-1.5 text-[11px] font-medium text-[var(--nr-muted)]">Vehicle category</p>
         <div className="grid grid-cols-4 gap-1.5">
           {ROAD_OPTIONS.map((opt) => (
             <button
@@ -210,8 +210,8 @@ export function TwoStagePlannerPanel({
               }}
               className={`rounded-lg border py-1.5 text-xs font-medium transition ${
                 roadCategory === opt.id
-                  ? 'border-neutral-950 bg-neutral-950 text-white'
-                  : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
+                  ? 'border-[var(--nr-accent)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                  : 'border-[var(--nr-border)] bg-[var(--nr-bg)] text-[var(--nr-secondary)] hover:border-[var(--nr-border-strong)]'
               }`}
             >
               {opt.label}
@@ -238,14 +238,14 @@ export function TwoStagePlannerPanel({
           <StatusBanner variant="warning">
             <strong>Two-Stage unavailable:</strong> {result.unavailable_reason}
           </StatusBanner>
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 text-sm">
+          <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3.5 text-sm">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-neutral-950">Direct {result.direct.category_name}</span>
-              <span className="font-bold text-neutral-950">
+              <span className="font-semibold text-[var(--nr-text)]">Direct {result.direct.category_name}</span>
+              <span className="font-bold text-[var(--nr-text)]">
                 {formatCurrency(result.direct.estimated_fare)}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-neutral-500">
+            <p className="mt-0.5 text-xs text-[var(--nr-muted)]">
               {formatDistance(result.direct.distance_km)} · ~{formatDuration(result.direct.duration_min)}
             </p>
           </div>
@@ -259,15 +259,15 @@ export function TwoStagePlannerPanel({
         <div className="animate-fade-up mt-4 space-y-3.5">
           {/* Comparison cards */}
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600">
+            <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--nr-secondary)]">
                 <Car className="h-3.5 w-3.5" />
                 Direct Ride
               </span>
-              <p className="mt-1.5 text-xl font-bold text-neutral-950">
+              <p className="mt-1.5 text-xl font-bold text-[var(--nr-text)]">
                 {formatCurrency(cmp.direct_fare)}
               </p>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-neutral-500">
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--nr-muted)]">
                 <Clock className="h-3 w-3" />
                 ~{formatDuration(cmp.direct_time_min)}
               </p>
@@ -277,10 +277,10 @@ export function TwoStagePlannerPanel({
                 <Split className="h-3.5 w-3.5" />
                 Two-Stage
               </span>
-              <p className="mt-1.5 text-xl font-bold text-neutral-950">
+              <p className="mt-1.5 text-xl font-bold text-[var(--nr-text)]">
                 {formatCurrency(cmp.two_stage_fare)}
               </p>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-neutral-600">
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--nr-secondary)]">
                 <Clock className="h-3 w-3" />
                 ~{formatDuration(cmp.two_stage_time_min)}
               </p>
@@ -300,25 +300,25 @@ export function TwoStagePlannerPanel({
           </div>
 
           {/* Two-leg breakdown */}
-          <div className="space-y-2 rounded-xl border border-neutral-200 p-3.5 text-xs">
+          <div className="space-y-2 rounded-xl border border-[var(--nr-border)] p-3.5 text-xs">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-semibold text-neutral-950">
+                <p className="font-semibold text-[var(--nr-text)]">
                   1. Stage 1: Pickup → {plan.intermediate_point.name}
                 </p>
-                <p className="text-neutral-500">
+                <p className="text-[var(--nr-muted)]">
                   {formatDistance(plan.stage_1.distance_km)} · ~{formatDuration(plan.stage_1.duration_min)} ·{' '}
                   <span className="text-emerald-700">
                     {plan.stage_1.live_available_drivers} online driver(s)
                   </span>
                 </p>
               </div>
-              <span className="font-semibold text-neutral-950">
+              <span className="font-semibold text-[var(--nr-text)]">
                 {formatCurrency(plan.stage_1.estimated_fare)}
               </span>
             </div>
 
-            <div className="border-t border-neutral-100 pt-1.5 text-[11px] text-neutral-500">
+            <div className="border-t border-neutral-100 pt-1.5 text-[11px] text-[var(--nr-muted)]">
               Est. transfer wait: ~{plan.transfer_wait_min} min at hub
             </div>
 
@@ -327,14 +327,14 @@ export function TwoStagePlannerPanel({
                 <p className="font-semibold text-indigo-900">
                   2. Stage 2: {plan.intermediate_point.name} → Final Destination
                 </p>
-                <p className="text-neutral-500">
+                <p className="text-[var(--nr-muted)]">
                   {formatDistance(plan.stage_2.distance_km)} · ~{formatDuration(plan.stage_2.duration_min)} ·{' '}
                   <span className="text-emerald-700">
                     {plan.stage_2.live_available_drivers} distinct online driver(s)
                   </span>
                 </p>
               </div>
-              <span className="font-semibold text-neutral-950">
+              <span className="font-semibold text-[var(--nr-text)]">
                 {formatCurrency(plan.stage_2.estimated_fare)}
               </span>
             </div>

@@ -102,16 +102,16 @@ export function AccountPage() {
         {/* Profile Header */}
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="truncate text-3xl font-medium tracking-tight text-[#ededed]">
+            <h1 className="truncate text-3xl font-medium tracking-tight text-[var(--nr-text)]">
               {passenger.name}
             </h1>
-            <p className="mt-1 truncate text-sm text-[#85858b]">{passenger.email}</p>
+            <p className="mt-1 truncate text-sm text-[var(--nr-muted)]">{passenger.email}</p>
           </div>
           <button
             type="button"
             onClick={() => setActiveModal('profile')}
             aria-label="Edit profile"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#19191b] text-xl font-medium text-[#ededed] transition-colors hover:bg-[#232325]"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] text-xl font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-raised)]"
           >
             {passenger.name.charAt(0).toUpperCase()}
           </button>
@@ -122,70 +122,70 @@ export function AccountPage() {
           <button
             type="button"
             onClick={() => setActiveModal('help')}
-            className="flex h-14 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#19191b] px-4 text-left transition-colors hover:bg-[#232325]"
+            className="flex h-14 items-center gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-4 text-left transition-colors hover:bg-[var(--nr-raised)]"
           >
-            <HelpCircle className="h-[18px] w-[18px] text-[#a1a1a6]" strokeWidth={1.5} />
-            <span className="text-sm font-medium text-[#ededed]">Help</span>
+            <HelpCircle className="h-[18px] w-[18px] text-[var(--nr-secondary)]" strokeWidth={1.5} />
+            <span className="text-sm font-medium text-[var(--nr-text)]">Help</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveModal('safety')}
-            className="flex h-14 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#19191b] px-4 text-left transition-colors hover:bg-[#232325]"
+            className="flex h-14 items-center gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-4 text-left transition-colors hover:bg-[var(--nr-raised)]"
           >
-            <Shield className="h-[18px] w-[18px] text-[#a1a1a6]" strokeWidth={1.5} />
-            <span className="text-sm font-medium text-[#ededed]">Safety</span>
+            <Shield className="h-[18px] w-[18px] text-[var(--nr-secondary)]" strokeWidth={1.5} />
+            <span className="text-sm font-medium text-[var(--nr-text)]">Safety</span>
           </button>
           <Link
             to="/activity"
-            className="flex h-14 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#19191b] px-4 text-left transition-colors hover:bg-[#232325]"
+            className="flex h-14 items-center gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-4 text-left transition-colors hover:bg-[var(--nr-raised)]"
           >
-            <Bookmark className="h-[18px] w-[18px] text-[#a1a1a6]" strokeWidth={1.5} />
-            <span className="text-sm font-medium text-[#ededed]">Activity</span>
+            <Bookmark className="h-[18px] w-[18px] text-[var(--nr-secondary)]" strokeWidth={1.5} />
+            <span className="text-sm font-medium text-[var(--nr-text)]">Activity</span>
           </Link>
           <button
             type="button"
             onClick={() => setActiveModal('settings')}
-            className="flex h-14 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#19191b] px-4 text-left transition-colors hover:bg-[#232325]"
+            className="flex h-14 items-center gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-4 text-left transition-colors hover:bg-[var(--nr-raised)]"
           >
-            <Settings className="h-[18px] w-[18px] text-[#a1a1a6]" strokeWidth={1.5} />
-            <span className="text-sm font-medium text-[#ededed]">Settings</span>
+            <Settings className="h-[18px] w-[18px] text-[var(--nr-secondary)]" strokeWidth={1.5} />
+            <span className="text-sm font-medium text-[var(--nr-text)]">Settings</span>
           </button>
         </div>
 
         {/* Saved Places */}
-        <section className="rounded-xl border border-white/[0.08] bg-[#19191b] p-5">
+        <section className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-medium text-[#ededed]">
-              <MapPin className="h-[18px] w-[18px] text-[#a1a1a6]" strokeWidth={1.5} />
+            <h2 className="flex items-center gap-2 text-base font-medium text-[var(--nr-text)]">
+              <MapPin className="h-[18px] w-[18px] text-[var(--nr-secondary)]" strokeWidth={1.5} />
               Saved places
             </h2>
-            <p className="mt-1 text-xs text-[#85858b]">
+            <p className="mt-1 text-xs text-[var(--nr-muted)]">
               Shortcuts appear on Home and inside Plan your ride
             </p>
           </div>
 
           <div className="mt-4 space-y-2">
             {passenger.saved_locations.length === 0 ? (
-              <p className="rounded-[10px] border border-white/[0.06] bg-[#141415] px-4 py-3 text-sm text-[#85858b]">
+              <p className="rounded-[10px] border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-4 py-3 text-sm text-[var(--nr-muted)]">
                 No saved places yet. Add Home, Work, or College below.
               </p>
             ) : (
               passenger.saved_locations.map((loc) => (
                 <div
                   key={loc.id}
-                  className="flex items-center justify-between gap-3 rounded-[10px] border border-white/[0.06] bg-[#141415] px-4 py-3"
+                  className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-4 py-3"
                 >
                   <div className="flex min-w-0 items-start gap-3">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#85858b]" strokeWidth={1.5} />
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nr-muted)]" strokeWidth={1.5} />
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#ededed]">{loc.label}</p>
-                      <p className="truncate text-xs text-[#85858b]">{loc.address}</p>
+                      <p className="text-sm font-medium text-[var(--nr-text)]">{loc.label}</p>
+                      <p className="truncate text-xs text-[var(--nr-muted)]">{loc.address}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDeleteLocation(loc.id)}
-                    className="rounded-[8px] p-2 text-[#85858b] transition-colors hover:bg-[#e5484d]/10 hover:text-[#e5484d]"
+                    className="rounded-[8px] p-2 text-[var(--nr-muted)] transition-colors hover:bg-[#e5484d]/10 hover:text-[var(--nr-negative-text)]"
                     aria-label={`Delete ${loc.label}`}
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.5} />
@@ -197,7 +197,7 @@ export function AccountPage() {
 
           <form
             onSubmit={handleAddLocation}
-            className="mt-5 space-y-3 border-t border-white/[0.06] pt-5"
+            className="mt-5 space-y-3 border-t border-[var(--nr-border-subtle)] pt-5"
           >
             <Input
               label="Label"
@@ -221,28 +221,28 @@ export function AccountPage() {
         </section>
 
         {/* Account Actions */}
-        <section className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#19191b]">
+        <section className="overflow-hidden rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)]">
           <button
             type="button"
             onClick={() => setActiveModal('profile')}
-            className="flex h-12 w-full items-center justify-between px-4 text-left transition-colors hover:bg-[#232325]"
+            className="flex h-12 w-full items-center justify-between px-4 text-left transition-colors hover:bg-[var(--nr-raised)]"
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-[#ededed]">
-              <User className="h-4 w-4 text-[#85858b]" strokeWidth={1.5} />
+            <span className="flex items-center gap-3 text-sm font-medium text-[var(--nr-text)]">
+              <User className="h-4 w-4 text-[var(--nr-muted)]" strokeWidth={1.5} />
               Edit profile details
             </span>
-            <ChevronRight className="h-4 w-4 text-[#85858b]" strokeWidth={1.5} />
+            <ChevronRight className="h-4 w-4 text-[var(--nr-muted)]" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex h-12 w-full items-center justify-between border-t border-white/[0.06] px-4 text-left transition-colors hover:bg-[#e5484d]/[0.08]"
+            className="flex h-12 w-full items-center justify-between border-t border-[var(--nr-border-subtle)] px-4 text-left transition-colors hover:bg-[#e5484d]/[0.08]"
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-[#e5484d]">
+            <span className="flex items-center gap-3 text-sm font-medium text-[var(--nr-negative-text)]">
               <LogOut className="h-4 w-4" strokeWidth={1.5} />
               Log out
             </span>
-            <ChevronRight className="h-4 w-4 text-[#85858b]" strokeWidth={1.5} />
+            <ChevronRight className="h-4 w-4 text-[var(--nr-muted)]" strokeWidth={1.5} />
           </button>
         </section>
       </div>
@@ -273,7 +273,7 @@ export function AccountPage() {
       </Modal>
 
       <Modal open={activeModal === 'help'} onClose={() => setActiveModal(null)} title="Help">
-        <div className="space-y-3 text-sm leading-relaxed text-[#a1a1a6]">
+        <div className="space-y-3 text-sm leading-relaxed text-[var(--nr-secondary)]">
           <p>
             NextRide AI is an academic ride-hailing prototype covering Hyderabad and selected outer
             corridors.
@@ -288,8 +288,8 @@ export function AccountPage() {
       </Modal>
 
       <Modal open={activeModal === 'safety'} onClose={() => setActiveModal(null)} title="Safety">
-        <div className="space-y-3 text-sm leading-relaxed text-[#a1a1a6]">
-          <p className="font-medium text-[#ededed]">Built-in trip safeguards</p>
+        <div className="space-y-3 text-sm leading-relaxed text-[var(--nr-secondary)]">
+          <p className="font-medium text-[var(--nr-text)]">Built-in trip safeguards</p>
           <ul className="list-disc space-y-1.5 pl-5 text-xs">
             <li>Two-Stage journeys confirm only after both drivers explicitly accept</li>
             <li>No passenger drop-off is permitted at a transfer hub without a confirmed continuation</li>
@@ -304,13 +304,13 @@ export function AccountPage() {
         onClose={() => setActiveModal(null)}
         title="Settings"
       >
-        <div className="space-y-3 text-sm text-[#a1a1a6]">
-          <div className="rounded-[10px] border border-white/[0.08] bg-[#232325] p-3.5">
-            <p className="font-medium text-[#ededed]">Appearance</p>
+        <div className="space-y-3 text-sm text-[var(--nr-secondary)]">
+          <div className="rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5">
+            <p className="font-medium text-[var(--nr-text)]">Appearance</p>
             <p className="mt-1 text-xs">Graphite dark mode is active across NextRide AI</p>
           </div>
-          <div className="rounded-[10px] border border-white/[0.08] bg-[#232325] p-3.5">
-            <p className="font-medium text-[#ededed]">Service area</p>
+          <div className="rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5">
+            <p className="font-medium text-[var(--nr-text)]">Service area</p>
             <p className="mt-1 text-xs font-mono tabular-nums">
               Greater Hyderabad · 65 km radius
             </p>

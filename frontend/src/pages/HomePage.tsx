@@ -170,39 +170,39 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => detectLocation(false)}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-[8px] py-1.5 pr-2 text-left transition-colors hover:bg-[#19191b]"
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-[8px] py-1.5 pr-2 text-left transition-colors hover:bg-[var(--nr-card)]"
               >
                 <span className="h-2 w-2 shrink-0 rounded-full bg-[#3b82f6]" />
-                <span className="truncate text-sm font-medium text-[#ededed]">
+                <span className="truncate text-sm font-medium text-[var(--nr-text)]">
                   {locating ? 'Locating…' : locationLabel}
                 </span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-[#85858b]" strokeWidth={1.5} />
+                <ChevronDown className="h-4 w-4 shrink-0 text-[var(--nr-muted)]" strokeWidth={1.5} />
               </button>
 
               <button
                 type="button"
                 onClick={() => setInboxOpen(true)}
                 aria-label="Open notifications"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-white/[0.08] bg-[#19191b] text-[#a1a1a6] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-card)] text-[var(--nr-secondary)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)]"
               >
                 <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
             </div>
 
             {locationHint && (
-              <p className="rounded-[10px] border border-white/[0.08] bg-[#19191b] px-3.5 py-2.5 text-xs text-[#a1a1a6]">
+              <p className="rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-card)] px-3.5 py-2.5 text-xs text-[var(--nr-secondary)]">
                 {locationHint}
               </p>
             )}
 
             {/* Service Selector */}
-            <div className="border-b border-white/[0.08]">
+            <div className="border-b border-[var(--nr-border)]">
               <button
                 type="button"
                 onClick={() => openPlanner()}
-                className="inline-flex items-center gap-2 border-b-2 border-[#ededed] pb-2.5 text-sm font-medium text-[#ededed]"
+                className="inline-flex items-center gap-2 border-b-2 border-[var(--nr-accent)] pb-2.5 text-sm font-medium text-[var(--nr-text)]"
               >
-                <Car className="h-[18px] w-[18px] text-[#ededed]" strokeWidth={1.5} />
+                <Car className="h-[18px] w-[18px] text-[var(--nr-text)]" strokeWidth={1.5} />
                 Ride
               </button>
             </div>
@@ -211,37 +211,37 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => openPlanner()}
-              className="flex h-12 w-full items-center gap-3 rounded-xl border border-white/[0.12] bg-[#19191b] px-4 text-left transition-colors hover:border-white/20 hover:bg-[#232325]"
+              className="flex h-12 w-full items-center gap-3 rounded-xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-4 text-left transition-colors hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-raised)]"
             >
-              <Search className="h-[18px] w-[18px] shrink-0 text-[#85858b]" strokeWidth={1.5} />
-              <span className="flex-1 text-[15px] font-medium text-[#ededed]">Where to?</span>
-              <span className="rounded-md border border-white/[0.08] bg-[#232325] px-2.5 py-1 text-xs font-medium text-[#a1a1a6]">
+              <Search className="h-[18px] w-[18px] shrink-0 text-[var(--nr-muted)]" strokeWidth={1.5} />
+              <span className="flex-1 text-[15px] font-medium text-[var(--nr-text)]">Where to?</span>
+              <span className="rounded-md border border-[var(--nr-border)] bg-[var(--nr-raised)] px-2.5 py-1 text-xs font-medium text-[var(--nr-secondary)]">
                 Plan
               </span>
             </button>
 
             {/* Recent Destinations (real history only) */}
             {recentPlaces.length > 0 && (
-              <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#19191b]">
+              <div className="overflow-hidden rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)]">
                 {recentPlaces.slice(0, 3).map((place, idx) => (
                   <button
                     key={`${place.address}-${idx}`}
                     type="button"
                     onClick={() => openPlanner({ destination: place })}
-                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[#232325] ${
-                      idx > 0 ? 'border-t border-white/[0.06]' : ''
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--nr-raised)] ${
+                      idx > 0 ? 'border-t border-[var(--nr-border-subtle)]' : ''
                     }`}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#232325] text-[#85858b]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--nr-raised)] text-[var(--nr-muted)]">
                       <Clock className="h-4 w-4" strokeWidth={1.5} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-[#ededed]">
+                      <p className="truncate text-sm font-medium text-[var(--nr-text)]">
                         {place.address.split(',')[0]}
                       </p>
-                      <p className="truncate text-xs text-[#85858b]">{place.address}</p>
+                      <p className="truncate text-xs text-[var(--nr-muted)]">{place.address}</p>
                     </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#85858b]" strokeWidth={1.5} />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[var(--nr-muted)]" strokeWidth={1.5} />
                   </button>
                 ))}
               </div>
@@ -273,16 +273,16 @@ export function HomePage() {
                         navigate('/login')
                       }
                     }}
-                    className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#19191b] px-3.5 py-3 text-left transition-colors hover:bg-[#232325]"
+                    className="flex items-center gap-3 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--nr-raised)]"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#232325] text-[#a1a1a6]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
                       <Icon className="h-4 w-4" strokeWidth={1.5} />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#ededed]">
+                      <p className="text-sm font-medium text-[var(--nr-text)]">
                         {match ? label : `Add ${label}`}
                       </p>
-                      <p className="truncate text-xs text-[#85858b]">
+                      <p className="truncate text-xs text-[var(--nr-muted)]">
                         {match ? match.address.split(',')[0] : 'Saved place'}
                       </p>
                     </div>
@@ -292,25 +292,25 @@ export function HomePage() {
             </div>
 
             {/* Quiet NextRide Transit Card with Signature Route-Node Grammar */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#19191b] p-5">
+            <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-[#4cc38a]">Hyderabad transit</p>
-                  <h2 className="text-lg font-medium leading-snug text-[#ededed]">
+                  <p className="text-xs font-medium text-[var(--nr-positive-text)]">Hyderabad transit</p>
+                  <h2 className="text-lg font-medium leading-snug text-[var(--nr-text)]">
                     Compare Direct, Metro + Ride &amp; Two-Stage
                   </h2>
-                  <p className="text-sm leading-relaxed text-[#a1a1a6]">
+                  <p className="text-sm leading-relaxed text-[var(--nr-secondary)]">
                     Plan door-to-door, metro-assisted, and split outer-corridor trips in one flow
                     with dual-driver confirmation safeguards.
                   </p>
                 </div>
                 <div className="hidden shrink-0 flex-col items-center gap-1 pt-1 sm:flex" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#ededed]" />
-                  <span className="h-5 w-px bg-white/20" />
-                  <TrainFront className="h-4 w-4 text-[#a1a1a6]" strokeWidth={1.5} />
-                  <span className="h-5 w-px bg-white/20" />
-                  <Split className="h-4 w-4 text-[#a1a1a6]" strokeWidth={1.5} />
-                  <span className="h-5 w-px bg-white/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--nr-accent)]" />
+                  <span className="h-5 w-px bg-[var(--nr-border-strong)]" />
+                  <TrainFront className="h-4 w-4 text-[var(--nr-secondary)]" strokeWidth={1.5} />
+                  <span className="h-5 w-px bg-[var(--nr-border-strong)]" />
+                  <Split className="h-4 w-4 text-[var(--nr-secondary)]" strokeWidth={1.5} />
+                  <span className="h-5 w-px bg-[var(--nr-border-strong)]" />
                   <span className="h-2.5 w-2.5 rounded-xs bg-[#4cc38a]" />
                 </div>
               </div>
@@ -318,7 +318,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => openPlanner({ mode: 'metro' })}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#ededed] px-3.5 text-xs font-medium text-[#0f0f10] transition-colors hover:bg-white"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[var(--nr-accent)] px-3.5 text-xs font-medium text-[var(--nr-accent-fg)] transition-colors hover:bg-[var(--nr-accent-hover)]"
                 >
                   Try Metro + Ride
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -326,7 +326,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => openPlanner({ mode: 'two_stage' })}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3.5 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] px-3.5 text-xs font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)]"
                 >
                   Two-Stage Ride
                 </button>
@@ -336,10 +336,10 @@ export function HomePage() {
             {/* Recommended Vehicle Shortcuts */}
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-medium text-[#ededed]">Vehicle shortcuts</h2>
+                <h2 className="text-sm font-medium text-[var(--nr-text)]">Vehicle shortcuts</h2>
                 <Link
                   to="/services"
-                  className="inline-flex items-center gap-0.5 text-xs text-[#85858b] transition-colors hover:text-[#ededed]"
+                  className="inline-flex items-center gap-0.5 text-xs text-[var(--nr-muted)] transition-colors hover:text-[var(--nr-text)]"
                 >
                   See all
                   <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -353,12 +353,12 @@ export function HomePage() {
                       key={item.id}
                       type="button"
                       onClick={() => openPlanner({ category: item.id })}
-                      className="flex flex-col items-center gap-2 rounded-xl border border-white/[0.08] bg-[#19191b] px-2 py-3 transition-colors hover:bg-[#232325]"
+                      className="flex flex-col items-center gap-2 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] px-2 py-3 transition-colors hover:bg-[var(--nr-raised)]"
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#232325] text-[#a1a1a6]">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
                         <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                       </span>
-                      <span className="text-xs font-medium text-[#ededed]">{item.label}</span>
+                      <span className="text-xs font-medium text-[var(--nr-text)]">{item.label}</span>
                     </button>
                   )
                 })}
@@ -368,11 +368,11 @@ export function HomePage() {
             {/* Mobile compact map preview */}
             <div className="lg:hidden">
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-sm font-medium text-[#ededed]">Around Hyderabad</p>
+                <p className="text-sm font-medium text-[var(--nr-text)]">Around Hyderabad</p>
                 <button
                   type="button"
                   onClick={() => openPlanner()}
-                  className="text-xs text-[#85858b] transition-colors hover:text-[#ededed]"
+                  className="text-xs text-[var(--nr-muted)] transition-colors hover:text-[var(--nr-text)]"
                 >
                   Open planner
                 </button>
@@ -402,7 +402,7 @@ export function HomePage() {
 
       <Modal open={inboxOpen} onClose={() => setInboxOpen(false)} title="Updates">
         {recentRides.length === 0 ? (
-          <p className="text-sm text-[#a1a1a6]">
+          <p className="text-sm text-[var(--nr-secondary)]">
             No trip updates yet. Notifications about bookings and driver assignments appear here.
           </p>
         ) : (
@@ -412,12 +412,12 @@ export function HomePage() {
                 key={ride.id}
                 to="/activity"
                 onClick={() => setInboxOpen(false)}
-                className="block rounded-[10px] border border-white/[0.08] bg-[#232325] p-3.5 transition-colors hover:border-white/20"
+                className="block rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5 transition-colors hover:border-[var(--nr-border-strong)]"
               >
-                <p className="font-mono text-xs text-[#a1a1a6] tabular-nums">
+                <p className="font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
                   {ride.booking_code} · {ride.status.replace('_', ' ')}
                 </p>
-                <p className="mt-1 truncate text-sm font-medium text-[#ededed]">
+                <p className="mt-1 truncate text-sm font-medium text-[var(--nr-text)]">
                   {ride.destination.address}
                 </p>
               </Link>

@@ -445,7 +445,7 @@ export function AICompanionWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t.openLabel}
-          className="fixed bottom-[90px] right-4 z-[740] flex h-12 w-12 items-center justify-center rounded-full border border-white/[0.14] bg-[#232325] text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors hover:bg-[#2c2c30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:bottom-6 md:right-6"
+          className="fixed bottom-[90px] right-4 z-[740] flex h-12 w-12 items-center justify-center rounded-full border border-[var(--nr-border-mid)] bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] transition-colors hover:bg-[var(--nr-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent)] md:bottom-6 md:right-6"
         >
           <Sparkles className="h-5 w-5" strokeWidth={1.75} />
         </button>
@@ -458,19 +458,19 @@ export function AICompanionWidget() {
           data-testid="ai-companion-dialog"
           aria-label={t.title}
           style={fontStyle}
-          className="fixed inset-x-3 bottom-[84px] z-[820] flex h-[min(560px,calc(100vh-140px))] flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#19191b] text-[#ededed] shadow-[0_16px_48px_rgba(0,0,0,0.65)] md:inset-x-auto md:bottom-6 md:right-6 md:h-[580px] md:w-[396px] md:max-h-[calc(100vh-100px)]"
+          className="fixed inset-x-3 bottom-[84px] z-[820] flex h-[min(560px,calc(100vh-140px))] flex-col overflow-hidden rounded-2xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] text-[var(--nr-text)] shadow-[var(--nr-shadow-panel)] md:inset-x-auto md:bottom-6 md:right-6 md:h-[580px] md:w-[396px] md:max-h-[calc(100vh-100px)]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#141415] px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--nr-border)] bg-[var(--nr-bg)] px-4 py-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 shrink-0 text-[#4cc38a]" strokeWidth={1.75} />
-                <h2 className="truncate text-sm font-medium text-[#ededed]">{t.title}</h2>
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--nr-positive-text)]" strokeWidth={1.75} />
+                <h2 className="truncate text-sm font-medium text-[var(--nr-text)]">{t.title}</h2>
               </div>
-              <p className="truncate text-[11px] text-[#85858b]">{t.subtitle}</p>
+              <p className="truncate text-[11px] text-[var(--nr-muted)]">{t.subtitle}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <div className="flex rounded-[8px] border border-white/[0.08] bg-[#19191b] p-0.5">
+              <div className="flex rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-card)] p-0.5">
                 {LANGUAGE_LABELS.map((lang) => (
                   <button
                     key={lang.id}
@@ -478,8 +478,8 @@ export function AICompanionWidget() {
                     onClick={() => void handleLanguageChange(lang.id)}
                     className={`rounded-[6px] px-1.5 py-1 text-[10px] font-medium transition-colors ${
                       language === lang.id
-                        ? 'bg-[#ededed] text-[#0f0f10]'
-                        : 'text-[#85858b] hover:text-[#ededed]'
+                        ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                        : 'text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
                     }`}
                   >
                     {lang.native}
@@ -490,7 +490,7 @@ export function AICompanionWidget() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t.closeLabel}
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+                className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--nr-muted)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)]"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -498,7 +498,7 @@ export function AICompanionWidget() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="grid grid-cols-4 border-b border-white/[0.08] bg-[#141415] px-2 pt-1.5">
+          <div className="grid grid-cols-4 border-b border-[var(--nr-border)] bg-[var(--nr-bg)] px-2 pt-1.5">
             {(
               [
                 { key: 'chat', label: t.tabChat, icon: MessageSquare },
@@ -513,8 +513,8 @@ export function AICompanionWidget() {
                 onClick={() => setTab(key)}
                 className={`flex items-center justify-center gap-1 border-b-2 pb-2 pt-1 text-xs font-medium transition-colors ${
                   tab === key
-                    ? 'border-[#ededed] text-[#ededed]'
-                    : 'border-transparent text-[#85858b] hover:text-[#ededed]'
+                    ? 'border-[var(--nr-accent)] text-[var(--nr-text)]'
+                    : 'border-transparent text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -537,9 +537,9 @@ export function AICompanionWidget() {
 
                   {messages.length === 0 && !sending && (
                     <div className="space-y-2.5">
-                      <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-4 text-xs">
-                        <p className="font-medium text-[#ededed]">{t.greetingTitle}</p>
-                        <p className="mt-1.5 text-[#a1a1a6]">{t.emptyChat}</p>
+                      <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-4 text-xs">
+                        <p className="font-medium text-[var(--nr-text)]">{t.greetingTitle}</p>
+                        <p className="mt-1.5 text-[var(--nr-secondary)]">{t.emptyChat}</p>
                       </div>
                     </div>
                   )}
@@ -549,10 +549,10 @@ export function AICompanionWidget() {
                       {rideUpdates.slice(-2).map((u) => (
                         <div
                           key={u.id}
-                          className="rounded-xl border border-[#4cc38a]/25 bg-[#4cc38a]/[0.07] px-3 py-2 text-[11px] text-[#ededed]"
+                          className="rounded-xl border border-[#4cc38a]/25 bg-[#4cc38a]/[0.07] px-3 py-2 text-[11px] text-[var(--nr-text)]"
                         >
-                          <p className="font-medium text-[#4cc38a]">{t.liveUpdateLabel}</p>
-                          <p className="mt-0.5 text-[#d4d4d8]">{u.text}</p>
+                          <p className="font-medium text-[var(--nr-positive-text)]">{t.liveUpdateLabel}</p>
+                          <p className="mt-0.5 text-[var(--nr-secondary)]">{u.text}</p>
                         </div>
                       ))}
                     </div>
@@ -566,8 +566,8 @@ export function AICompanionWidget() {
                       <div
                         className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           m.role === 'user'
-                            ? 'bg-[#ededed] text-[#0f0f10]'
-                            : 'border border-white/[0.08] bg-[#232325] text-[#ededed]'
+                            ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                            : 'border border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-text)]'
                         }`}
                       >
                         <p className="whitespace-pre-wrap break-words">{m.content}</p>
@@ -581,18 +581,18 @@ export function AICompanionWidget() {
                         <PlaceCard key={`${p.name}-${p.lat}`} place={p} t={t} />
                       ))}
                       {chatRecNote && (
-                        <p className="text-[11px] text-[#85858b]">{chatRecNote}</p>
+                        <p className="text-[11px] text-[var(--nr-muted)]">{chatRecNote}</p>
                       )}
                     </div>
                   )}
 
                   {inlineReviewRide && (
-                    <div className="rounded-xl border border-[#e5a93b]/30 bg-[#141415] p-3 text-xs">
-                      <div className="flex items-center gap-2 font-medium text-[#ededed]">
-                        <Star className="h-3.5 w-3.5 text-[#e5a93b]" strokeWidth={1.6} />
+                    <div className="rounded-xl border border-[#e5a93b]/30 bg-[var(--nr-bg)] p-3 text-xs">
+                      <div className="flex items-center gap-2 font-medium text-[var(--nr-text)]">
+                        <Star className="h-3.5 w-3.5 text-[var(--nr-warning-text)]" strokeWidth={1.6} />
                         <span>{t.reviewTitle}</span>
                       </div>
-                      <p className="mt-1 text-[#a1a1a6]">
+                      <p className="mt-1 text-[var(--nr-secondary)]">
                         {inlineReviewRide.booking_code} · {inlineReviewRide.destination_address}
                       </p>
                       <Button
@@ -610,7 +610,7 @@ export function AICompanionWidget() {
                   )}
 
                   {sending && (
-                    <div className="flex items-center gap-2 text-xs text-[#85858b]">
+                    <div className="flex items-center gap-2 text-xs text-[var(--nr-muted)]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
                       <span>{t.sending}</span>
                     </div>
@@ -639,7 +639,7 @@ export function AICompanionWidget() {
                     e.preventDefault()
                     void handleSend()
                   }}
-                  className="flex items-center gap-2 border-t border-white/[0.08] bg-[#141415] p-3"
+                  className="flex items-center gap-2 border-t border-[var(--nr-border)] bg-[var(--nr-bg)] p-3"
                 >
                   <input
                     type="text"
@@ -648,13 +648,13 @@ export function AICompanionWidget() {
                     placeholder={t.inputPlaceholder}
                     maxLength={2000}
                     aria-label="AI message"
-                    className="h-10 min-w-0 flex-1 rounded-xl border border-white/[0.1] bg-[#19191b] px-3 text-sm text-[#ededed] placeholder:text-[#6f6f76] focus:border-white/30 focus:outline-none"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-3 text-sm text-[var(--nr-text)] placeholder:text-[var(--nr-placeholder)] focus:border-[var(--nr-border-focus)] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={sending || !inputText.trim()}
                     aria-label={t.send}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ededed] text-[#0f0f10] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nr-accent)] text-[var(--nr-accent-fg)] transition-colors hover:bg-[var(--nr-accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Send className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -665,7 +665,7 @@ export function AICompanionWidget() {
             {tab === 'history' && (
               <div className="flex-1 space-y-3 overflow-y-auto p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs text-[#85858b]">{conversations.length} conversations</p>
+                  <p className="text-xs text-[var(--nr-muted)]">{conversations.length} conversations</p>
                   <Button size="sm" variant="secondary" onClick={handleNewChat}>
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
                     {t.newChat}
@@ -673,23 +673,23 @@ export function AICompanionWidget() {
                 </div>
 
                 {retentionPolicy && (
-                  <p className="rounded-lg border border-white/[0.06] bg-[#141415] px-3 py-2 text-[11px] text-[#85858b]">
+                  <p className="rounded-lg border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3 py-2 text-[11px] text-[var(--nr-muted)]">
                     {retentionPolicy}
                   </p>
                 )}
 
                 {loadingHistory ? (
                   <div className="flex h-32 items-center justify-center">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#85858b]" strokeWidth={1.5} />
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} />
                   </div>
                 ) : conversations.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#85858b]">{t.emptyHistory}</p>
+                  <p className="py-8 text-center text-xs text-[var(--nr-muted)]">{t.emptyHistory}</p>
                 ) : (
                   <div className="space-y-2">
                     {conversations.map((c) => (
                       <div
                         key={c.id}
-                        className="rounded-xl border border-white/[0.08] bg-[#141415] p-3"
+                        className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <button
@@ -697,8 +697,8 @@ export function AICompanionWidget() {
                             onClick={() => void handleOpenConversation(c.id)}
                             className="min-w-0 flex-1 text-left"
                           >
-                            <p className="truncate text-sm font-medium text-[#ededed]">{c.title}</p>
-                            <p className="mt-0.5 text-[11px] text-[#85858b]">
+                            <p className="truncate text-sm font-medium text-[var(--nr-text)]">{c.title}</p>
+                            <p className="mt-0.5 text-[11px] text-[var(--nr-muted)]">
                               {c.message_count} msgs · {c.language.toUpperCase()} ·{' '}
                               {formatDateTime(c.updated_at)}
                             </p>
@@ -707,14 +707,14 @@ export function AICompanionWidget() {
                             type="button"
                             onClick={() => setConfirmDeleteConvId(c.id)}
                             aria-label={t.deleteChat}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#85858b] transition-colors hover:bg-[#e5484d]/15 hover:text-[#f09b9e]"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--nr-muted)] transition-colors hover:bg-[#e5484d]/15 hover:text-[var(--nr-negative-text)]"
                           >
                             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                           </button>
                         </div>
 
                         {confirmDeleteConvId === c.id && (
-                          <div className="mt-2.5 flex items-center justify-end gap-2 border-t border-white/[0.06] pt-2.5">
+                          <div className="mt-2.5 flex items-center justify-end gap-2 border-t border-[var(--nr-border-subtle)] pt-2.5">
                             <Button
                               size="sm"
                               variant="secondary"
@@ -753,8 +753,8 @@ export function AICompanionWidget() {
                       }}
                       className={`shrink-0 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-colors ${
                         placeCat === cat
-                          ? 'bg-[#ededed] text-[#0f0f10]'
-                          : 'border border-white/[0.08] bg-[#141415] text-[#a1a1a6] hover:text-[#ededed]'
+                          ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                          : 'border border-[var(--nr-border)] bg-[var(--nr-bg)] text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
                       }`}
                     >
                       {t.categories[cat]}
@@ -774,7 +774,7 @@ export function AICompanionWidget() {
                     value={placeQuery}
                     onChange={(e) => setPlaceQuery(e.target.value)}
                     placeholder={t.placesSearchPlaceholder}
-                    className="h-9 min-w-0 flex-1 rounded-[10px] border border-white/[0.1] bg-[#141415] px-3 text-xs text-[#ededed] placeholder:text-[#6f6f76] focus:border-white/30 focus:outline-none"
+                    className="h-9 min-w-0 flex-1 rounded-[10px] border border-[var(--nr-border-mid)] bg-[var(--nr-bg)] px-3 text-xs text-[var(--nr-text)] placeholder:text-[var(--nr-placeholder)] focus:border-[var(--nr-border-focus)] focus:outline-none"
                   />
                   <Button type="submit" size="sm" variant="secondary">
                     {t.placesSearchButton}
@@ -785,10 +785,10 @@ export function AICompanionWidget() {
 
                 {placesLoading ? (
                   <div className="flex h-32 items-center justify-center">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#85858b]" strokeWidth={1.5} />
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} />
                   </div>
                 ) : places.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[#85858b]">{t.placesEmpty}</p>
+                  <p className="py-6 text-center text-xs text-[var(--nr-muted)]">{t.placesEmpty}</p>
                 ) : (
                   <div className="space-y-2">
                     {places.map((p) => (
@@ -797,18 +797,18 @@ export function AICompanionWidget() {
                   </div>
                 )}
 
-                <p className="text-[11px] text-[#85858b]">{placesNote || t.placesNote}</p>
+                <p className="text-[11px] text-[var(--nr-muted)]">{placesNote || t.placesNote}</p>
               </div>
             )}
 
             {tab === 'memory' && (
               <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
-                <p className="rounded-lg border border-white/[0.06] bg-[#141415] px-3 py-2 text-[11px] text-[#a1a1a6]">
+                <p className="rounded-lg border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3 py-2 text-[11px] text-[var(--nr-secondary)]">
                   {t.historyVsMemory}
                 </p>
 
                 <div>
-                  <label className="mb-1.5 block font-medium text-[#ededed]">
+                  <label className="mb-1.5 block font-medium text-[var(--nr-text)]">
                     {t.languageLabel}
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -819,8 +819,8 @@ export function AICompanionWidget() {
                         onClick={() => void handleLanguageChange(lang.id)}
                         className={`h-9 rounded-[8px] border text-xs font-medium transition-colors ${
                           language === lang.id
-                            ? 'border-[#ededed] bg-[#ededed] text-[#0f0f10]'
-                            : 'border-white/[0.08] bg-[#141415] text-[#a1a1a6] hover:text-[#ededed]'
+                            ? 'border-[var(--nr-accent)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                            : 'border-[var(--nr-border)] bg-[var(--nr-bg)] text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
                         }`}
                       >
                         {lang.native}
@@ -829,11 +829,11 @@ export function AICompanionWidget() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-3">
+                <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3">
                   <label className="flex cursor-pointer items-start justify-between gap-3">
                     <div>
-                      <p className="font-medium text-[#ededed]">{t.memoryToggle}</p>
-                      <p className="mt-0.5 text-[11px] text-[#85858b]">{t.memoryDescription}</p>
+                      <p className="font-medium text-[var(--nr-text)]">{t.memoryToggle}</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--nr-muted)]">{t.memoryDescription}</p>
                     </div>
                     <input
                       type="checkbox"
@@ -860,7 +860,7 @@ export function AICompanionWidget() {
                 {preferences.memory_enabled && (
                   <div className="space-y-3">
                     <div>
-                      <label className="mb-1 block text-[#a1a1a6]">{t.vehicleLabel}</label>
+                      <label className="mb-1 block text-[var(--nr-secondary)]">{t.vehicleLabel}</label>
                       <select
                         value={preferences.preferred_vehicle_category || ''}
                         onChange={(e) =>
@@ -870,7 +870,7 @@ export function AICompanionWidget() {
                               null) as RideCategoryId | null,
                           }))
                         }
-                        className="h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#141415] px-2.5 text-xs text-[#ededed] focus:outline-none"
+                        className="h-9 w-full rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-bg)] px-2.5 text-xs text-[var(--nr-text)] focus:outline-none"
                       >
                         <option value="">None</option>
                         <option value="bike">Bike</option>
@@ -881,7 +881,7 @@ export function AICompanionWidget() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[#a1a1a6]">{t.travelStyleLabel}</label>
+                      <label className="mb-1 block text-[var(--nr-secondary)]">{t.travelStyleLabel}</label>
                       <input
                         type="text"
                         maxLength={60}
@@ -893,12 +893,12 @@ export function AICompanionWidget() {
                           }))
                         }
                         placeholder="e.g. Budget-friendly, fast"
-                        className="h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#141415] px-3 text-xs text-[#ededed] placeholder:text-[#6f6f76] focus:outline-none"
+                        className="h-9 w-full rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-bg)] px-3 text-xs text-[var(--nr-text)] placeholder:text-[var(--nr-placeholder)] focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[#a1a1a6]">{t.notesLabel}</label>
+                      <label className="mb-1 block text-[var(--nr-secondary)]">{t.notesLabel}</label>
                       <div className="flex gap-1.5">
                         <input
                           type="text"
@@ -906,7 +906,7 @@ export function AICompanionWidget() {
                           maxLength={160}
                           onChange={(e) => setNoteDraft(e.target.value)}
                           placeholder={t.addNotePlaceholder}
-                          className="h-9 min-w-0 flex-1 rounded-[8px] border border-white/[0.1] bg-[#141415] px-3 text-xs text-[#ededed] placeholder:text-[#6f6f76] focus:outline-none"
+                          className="h-9 min-w-0 flex-1 rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-bg)] px-3 text-xs text-[var(--nr-text)] placeholder:text-[var(--nr-placeholder)] focus:outline-none"
                         />
                         <Button size="sm" variant="secondary" onClick={addNote}>
                           {t.addNote}
@@ -917,7 +917,7 @@ export function AICompanionWidget() {
                           {preferences.remembered_notes.map((n, idx) => (
                             <li
                               key={`${n}-${idx}`}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#141415] px-2.5 py-1.5 text-[#ededed]"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-2.5 py-1.5 text-[var(--nr-text)]"
                             >
                               <span className="min-w-0 flex-1 truncate">{n}</span>
                               <button
@@ -930,7 +930,7 @@ export function AICompanionWidget() {
                                     ),
                                   }))
                                 }
-                                className="text-[#85858b] hover:text-[#f09b9e]"
+                                className="text-[var(--nr-muted)] hover:text-[var(--nr-negative-text)]"
                                 aria-label="Remove note"
                               >
                                 <X className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -1002,23 +1002,23 @@ function PlaceCard({
   t: (typeof AI_I18N)['en']
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-3 text-xs">
+    <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3 text-xs">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-medium text-[#ededed]">{place.name}</p>
-          <p className="mt-0.5 truncate text-[11px] text-[#a1a1a6]">{place.area}</p>
+          <p className="truncate font-medium text-[var(--nr-text)]">{place.name}</p>
+          <p className="mt-0.5 truncate text-[11px] text-[var(--nr-secondary)]">{place.area}</p>
         </div>
-        <span className="shrink-0 font-mono text-[11px] text-[#4cc38a] tabular-nums">
+        <span className="shrink-0 font-mono text-[11px] text-[var(--nr-positive-text)] tabular-nums">
           {place.distance_km.toFixed(1)} km
         </span>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[#85858b]">{t.noRatingsNote}</span>
+        <span className="text-[11px] text-[var(--nr-muted)]">{t.noRatingsNote}</span>
         <a
           href={place.maps_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-medium text-[#ededed] underline underline-offset-2 hover:text-white"
+          className="inline-flex items-center gap-1 font-medium text-[var(--nr-text)] underline underline-offset-2 hover:text-[var(--nr-text)]"
         >
           {t.openInMaps}
           <ExternalLink className="h-3 w-3" strokeWidth={1.5} />

@@ -216,17 +216,17 @@ export function BookingPanel({
 
   return (
     <div
-      className={`flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-sm ${
+      className={`flex flex-col rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] shadow-sm ${
         compact ? 'p-5' : 'p-6 sm:p-7'
       }`}
     >
       <div className="mb-5">
-        <h2 className={`${compact ? 'text-xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-neutral-950`}>
+        <h2 className={`${compact ? 'text-xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[var(--nr-text)]`}>
           {step === 'locations' && 'Go anywhere with NextRide AI'}
           {step === 'categories' && 'Choose a ride'}
           {step === 'confirm' && 'Confirm your ride'}
         </h2>
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-[var(--nr-muted)]">
           {step === 'locations' &&
             'Enter pickup and destination, use GPS, or click directly on the map.'}
           {step === 'categories' &&
@@ -270,7 +270,7 @@ export function BookingPanel({
       {/* Saved location shortcuts for signed-in passengers */}
       {step === 'locations' && savedLocations.length > 0 && (
         <div className="mt-3.5">
-          <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-neutral-500">
+          <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-[var(--nr-muted)]">
             <Bookmark className="h-3 w-3" />
             Saved places
           </p>
@@ -288,7 +288,7 @@ export function BookingPanel({
                   }
                   resetEstimate()
                 }}
-                className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-medium text-neutral-800 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white"
+                className="rounded-full border border-[var(--nr-border)] bg-[var(--nr-bg)] px-3 py-1 text-xs font-medium text-[var(--nr-text)] transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-[var(--nr-text)]"
               >
                 {loc.label}
               </button>
@@ -314,7 +314,7 @@ export function BookingPanel({
             See ride options & fares
             <ArrowRight className="h-4 w-4" />
           </Button>
-          <p className="mt-2.5 text-center text-[11px] text-neutral-400">
+          <p className="mt-2.5 text-center text-[11px] text-[var(--nr-muted)]">
             Tip: Click anywhere on the map to drop your {activeField} pin.
           </p>
         </div>
@@ -327,14 +327,14 @@ export function BookingPanel({
             <StatusBanner variant="warning">{estimate.route.notice}</StatusBanner>
           )}
 
-          <div className="flex items-center justify-between rounded-xl bg-neutral-50 px-3.5 py-2.5 text-xs text-neutral-700">
+          <div className="flex items-center justify-between rounded-xl bg-[var(--nr-bg)] px-3.5 py-2.5 text-xs text-[var(--nr-secondary)]">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Route className="h-3.5 w-3.5 text-neutral-500" />
+              <Route className="h-3.5 w-3.5 text-[var(--nr-muted)]" />
               {formatDistance(estimate.route.distance_km)}
               {estimate.route.is_fallback ? ' (approx.)' : ' via road'}
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Clock className="h-3.5 w-3.5 text-neutral-500" />
+              <Clock className="h-3.5 w-3.5 text-[var(--nr-muted)]" />
               {formatDuration(estimate.route.duration_min)}
             </span>
           </div>
@@ -376,25 +376,25 @@ export function BookingPanel({
       {/* Step 3: Confirmation summary */}
       {step === 'confirm' && estimate && selectedCatObj && (
         <div className="animate-fade-up mt-5 space-y-4">
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+          <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+                <p className="text-xs font-medium uppercase tracking-wider text-[var(--nr-muted)]">
                   Selected ride
                 </p>
-                <p className="mt-0.5 text-lg font-bold text-neutral-950">
+                <p className="mt-0.5 text-lg font-bold text-[var(--nr-text)]">
                   {selectedCatObj.name}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-neutral-500">Estimated fare</p>
-                <p className="text-2xl font-bold text-neutral-950">
+                <p className="text-xs text-[var(--nr-muted)]">Estimated fare</p>
+                <p className="text-2xl font-bold text-[var(--nr-text)]">
                   {formatCurrency(selectedCatObj.estimated_fare, selectedCatObj.currency)}
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 space-y-1.5 border-t border-neutral-200 pt-3 text-xs text-neutral-600">
+            <div className="mt-4 space-y-1.5 border-t border-[var(--nr-border)] pt-3 text-xs text-[var(--nr-secondary)]">
               <div className="flex justify-between">
                 <span>Base fare</span>
                 <span>{formatCurrency(selectedCatObj.fare_breakdown.base_fare)}</span>
@@ -407,7 +407,7 @@ export function BookingPanel({
                 <span>Duration ({formatDuration(selectedCatObj.duration_min)})</span>
                 <span>{formatCurrency(selectedCatObj.fare_breakdown.time_charge)}</span>
               </div>
-              <div className="flex justify-between border-t border-neutral-200 pt-1.5 font-medium text-neutral-900">
+              <div className="flex justify-between border-t border-[var(--nr-border)] pt-1.5 font-medium text-[var(--nr-text)]">
                 <span>Pickup ETA</span>
                 <span>
                   {selectedCatObj.eta_min}-{selectedCatObj.eta_max} min

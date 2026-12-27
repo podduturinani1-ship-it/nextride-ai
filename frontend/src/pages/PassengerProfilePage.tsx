@@ -73,10 +73,10 @@ export function PassengerProfilePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--nr-text)] sm:text-3xl">
           Profile & saved places
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-[var(--nr-muted)]">
           Manage your account details and quick-access pickup/drop addresses.
         </p>
       </div>
@@ -84,15 +84,15 @@ export function PassengerProfilePage() {
       {/* Account info card */}
       <form
         onSubmit={handleSaveProfile}
-        className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
+        className="space-y-4 rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-6 shadow-sm"
       >
         <div className="flex items-center gap-3 pb-2">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-950 text-lg font-bold text-white">
             {passenger.name.charAt(0).toUpperCase()}
           </div>
           <div>
-            <p className="font-semibold text-neutral-950">{passenger.name}</p>
-            <p className="text-xs text-neutral-500">{passenger.email}</p>
+            <p className="font-semibold text-[var(--nr-text)]">{passenger.name}</p>
+            <p className="text-xs text-[var(--nr-muted)]">{passenger.email}</p>
           </div>
         </div>
 
@@ -120,37 +120,37 @@ export function PassengerProfilePage() {
       </form>
 
       {/* Saved locations */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-neutral-950">
+      <div className="rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-6 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--nr-text)]">
           <Bookmark className="h-5 w-5" />
           Saved locations
         </h2>
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-[var(--nr-muted)]">
           Shortcuts appear directly inside your ride booking panel.
         </p>
 
         <div className="mt-4 space-y-2.5">
           {passenger.saved_locations.length === 0 ? (
-            <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
+            <p className="rounded-xl bg-[var(--nr-bg)] px-4 py-3 text-sm text-[var(--nr-muted)]">
               No saved locations yet. Add Home, Campus, or Work below.
             </p>
           ) : (
             passenger.saved_locations.map((loc) => (
               <div
                 key={loc.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 px-4 py-3"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nr-border)] px-4 py-3"
               >
                 <div className="flex min-w-0 items-start gap-3">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nr-muted)]" />
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-neutral-950">{loc.label}</p>
-                    <p className="truncate text-xs text-neutral-500">{loc.address}</p>
+                    <p className="text-sm font-semibold text-[var(--nr-text)]">{loc.label}</p>
+                    <p className="truncate text-xs text-[var(--nr-muted)]">{loc.address}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDeleteLocation(loc.id)}
-                  className="rounded-lg p-2 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
+                  className="rounded-lg p-2 text-[var(--nr-muted)] transition hover:bg-red-50 hover:text-red-600"
                   aria-label={`Delete ${loc.label}`}
                 >
                   <Trash2 className="h-4 w-4" />

@@ -5,11 +5,11 @@ import { formatStatusLabel } from '../../utils/format'
 type BadgeVariant = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
 
 const variantStyles: Record<BadgeVariant, string> = {
-  neutral: 'bg-[#232325] text-[#a1a1a6] border-white/[0.08]',
-  success: 'bg-[#4cc38a]/12 text-[#4cc38a] border-[#4cc38a]/25',
-  warning: 'bg-[#e5a93b]/12 text-[#e5a93b] border-[#e5a93b]/25',
-  danger: 'bg-[#e5484d]/12 text-[#e5484d] border-[#e5484d]/25',
-  info: 'bg-white/[0.06] text-[#ededed] border-white/[0.12]',
+  neutral: 'bg-[var(--nr-raised)] text-[var(--nr-secondary)] border-[var(--nr-border)]',
+  success: 'bg-[var(--nr-positive)]/12 text-[var(--nr-positive-text)] border-[var(--nr-positive)]/30',
+  warning: 'bg-[var(--nr-warning)]/12 text-[var(--nr-warning-text)] border-[var(--nr-warning)]/30',
+  danger: 'bg-[var(--nr-negative)]/12 text-[var(--nr-negative-text)] border-[var(--nr-negative)]/30',
+  info: 'bg-[var(--nr-info)]/10 text-[var(--nr-info-text)] border-[var(--nr-info)]/25',
 }
 
 export function Badge({
@@ -49,7 +49,7 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
       {(status === 'requested' || status === 'assigned' || status === 'in_progress') && (
         <span
           className={`h-1.5 w-1.5 rounded-full ${
-            status === 'in_progress' ? 'bg-[#4cc38a]' : 'bg-current'
+            status === 'in_progress' ? 'bg-[var(--nr-positive)]' : 'bg-current'
           }`}
         />
       )}

@@ -24,12 +24,12 @@ import { EmptyState, StatusBanner } from '../components/common/Feedback'
 function GpsStatusIndicator({ state }: { state: DriverGpsState }) {
   const meta =
     state === 'active'
-      ? { label: 'GPS active', dot: 'bg-[#4cc38a]', text: 'text-[#4cc38a]' }
+      ? { label: 'GPS active', dot: 'bg-[#4cc38a]', text: 'text-[var(--nr-positive-text)]' }
       : state === 'getting'
-        ? { label: 'Getting location', dot: 'bg-[#a1a1a6]', text: 'text-[#a1a1a6]' }
+        ? { label: 'Getting location', dot: 'bg-[#a1a1a6]', text: 'text-[var(--nr-secondary)]' }
         : state === 'permission_required'
-          ? { label: 'Permission required', dot: 'bg-[#e5a93b]', text: 'text-[#e5c17a]' }
-          : { label: 'GPS unavailable', dot: 'bg-[#e5484d]', text: 'text-[#f09b9e]' }
+          ? { label: 'Permission required', dot: 'bg-[#e5a93b]', text: 'text-[var(--nr-warning-text)]' }
+          : { label: 'GPS unavailable', dot: 'bg-[#e5484d]', text: 'text-[var(--nr-negative-text)]' }
 
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.text}`}>
@@ -130,15 +130,15 @@ export function DriverDashboard() {
         )}
 
         {/* Driver Availability Control Card (automatic GPS only — no manual controls) */}
-        <section className="rounded-2xl border border-white/[0.08] bg-[#19191b] p-4">
+        <section className="rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-lg font-medium text-[#ededed]">Drive</h1>
+                <h1 className="text-lg font-medium text-[var(--nr-text)]">Drive</h1>
                 <GpsStatusIndicator state={gpsState} />
               </div>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#a1a1a6]">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#85858b]" strokeWidth={1.5} />
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--nr-secondary)]">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--nr-muted)]" strokeWidth={1.5} />
                 <span className="truncate">
                   {gpsVerifiedLocation
                     ? gpsVerifiedLocation.label
@@ -148,9 +148,9 @@ export function DriverDashboard() {
                 </span>
               </p>
               {locFreshness && gpsState === 'active' && (
-                <p className="mt-0.5 text-xs text-[#85858b]">
+                <p className="mt-0.5 text-xs text-[var(--nr-muted)]">
                   Updated <span className="font-mono tabular-nums">{locFreshness.ageLabel}</span>
-                  {locFreshness.isStale && <span className="text-[#e5a93b]"> · Stale</span>}
+                  {locFreshness.isStale && <span className="text-[var(--nr-warning-text)]"> · Stale</span>}
                   {' · Active only while tab is open'}
                 </p>
               )}
@@ -159,7 +159,7 @@ export function DriverDashboard() {
               type="button"
               onClick={() => void refreshAll()}
               aria-label="Refresh ride status"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#232325] text-[#a1a1a6] transition-colors hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ededed]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-secondary)] transition-colors hover:text-[var(--nr-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent)]"
             >
               <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -179,14 +179,14 @@ export function DriverDashboard() {
                       : 'Device GPS is unavailable. Check location settings and retry.')}
                 </p>
                 {activeRide && (
-                  <p className="text-[#ededed]">
+                  <p className="text-[var(--nr-text)]">
                     Your active ride remains available. Complete or manage the trip safely below.
                   </p>
                 )}
                 <button
                   type="button"
                   onClick={retryGps}
-                  className="inline-flex items-center gap-1.5 font-medium text-[#ededed] underline"
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--nr-text)] underline"
                 >
                   Retry location
                 </button>
@@ -218,13 +218,13 @@ export function DriverDashboard() {
           {todaySummary && (
             <Link
               to="/driver/earnings"
-              className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3 text-xs transition-colors hover:text-[#ededed]"
+              className="mt-3 flex items-center justify-between border-t border-[var(--nr-border-subtle)] pt-3 text-xs transition-colors hover:text-[var(--nr-text)]"
             >
-              <span className="text-[#85858b]">
+              <span className="text-[var(--nr-muted)]">
                 Today · {todaySummary.completedCount}{' '}
                 {todaySummary.completedCount === 1 ? 'trip' : 'trips'}
               </span>
-              <span className="font-mono font-medium text-[#ededed] tabular-nums">
+              <span className="font-mono font-medium text-[var(--nr-text)] tabular-nums">
                 {formatCurrency(todaySummary.grossFares)} gross
               </span>
             </Link>
@@ -235,24 +235,24 @@ export function DriverDashboard() {
         {completedSummary && !activeRide && (
           <section
             aria-label="Ride completion summary"
-            className="animate-fade-up rounded-2xl border border-[#4cc38a]/30 bg-[#19191b] p-5"
+            className="animate-fade-up rounded-2xl border border-[#4cc38a]/30 bg-[var(--nr-card)] p-5"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#4cc38a]/15 text-[#4cc38a]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#4cc38a]/15 text-[var(--nr-positive-text)]">
                 <CheckCircle2 className="h-5 w-5" strokeWidth={1.5} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs text-[#85858b] tabular-nums">
+                <p className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
                   {completedSummary.booking_code} · {getLegContext(completedSummary.trip_type).badge}
                 </p>
-                <h2 className="mt-0.5 text-lg font-medium text-[#ededed]">Ride completed</h2>
-                <p className="mt-2 font-mono text-2xl font-medium text-[#4cc38a] tabular-nums">
+                <h2 className="mt-0.5 text-lg font-medium text-[var(--nr-text)]">Ride completed</h2>
+                <p className="mt-2 font-mono text-2xl font-medium text-[var(--nr-positive-text)] tabular-nums">
                   {formatCurrency(
                     completedSummary.fare_final ?? completedSummary.fare_estimated,
                     completedSummary.currency
                   )}
                 </p>
-                <p className="mt-0.5 text-xs text-[#85858b]">
+                <p className="mt-0.5 text-xs text-[var(--nr-muted)]">
                   Gross fare (prototype estimate) · {formatDistance(completedSummary.distance_km)} ·{' '}
                   {formatDuration(completedSummary.duration_min)}
                 </p>
@@ -273,13 +273,13 @@ export function DriverDashboard() {
         {/* Primary Operational Slot */}
         {loading ? (
           <div
-            className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#19191b] p-5"
+            className="space-y-3 rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5"
             aria-label="Loading ride status"
           >
-            <div className="h-5 w-32 rounded bg-[#232325]" />
-            <div className="h-8 w-24 rounded bg-[#232325]" />
-            <div className="h-16 w-full rounded-xl bg-[#232325]" />
-            <div className="h-12 w-full rounded-[10px] bg-[#232325]" />
+            <div className="h-5 w-32 rounded bg-[var(--nr-raised)]" />
+            <div className="h-8 w-24 rounded bg-[var(--nr-raised)]" />
+            <div className="h-16 w-full rounded-xl bg-[var(--nr-raised)]" />
+            <div className="h-12 w-full rounded-[10px] bg-[var(--nr-raised)]" />
           </div>
         ) : activeRide ? (
           <ActiveTripCard

@@ -526,8 +526,8 @@ export function RideMap({
     <div
       className={
         expanded
-          ? 'fixed inset-3 z-[880] overflow-hidden rounded-2xl border border-[#383838] bg-[#171717] shadow-2xl'
-          : `relative overflow-hidden rounded-2xl border border-[#2C2C2C] bg-[#171717] ${onMapClick ? 'cursor-crosshair' : ''} ${className}`
+          ? 'fixed inset-3 z-[880] overflow-hidden rounded-2xl border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-bg)] shadow-[var(--nr-shadow-panel)]'
+          : `relative overflow-hidden rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-map-bg)] ${onMapClick ? 'cursor-crosshair' : ''} ${className}`
       }
     >
       {/* Keep className static on Leaflet's managed div so React NEVER wipes .leaflet-container! */}
@@ -544,7 +544,7 @@ export function RideMap({
             onClick={() => setExpanded((v) => !v)}
             aria-label={expanded ? 'Collapse map' : 'Expand map'}
             title={expanded ? 'Collapse map' : 'Expand map'}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383838] bg-[#242424]/95 text-[#F5F5F5] shadow-lg backdrop-blur transition hover:bg-[#333333]"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] backdrop-blur transition hover:bg-[var(--nr-map-chrome-hover)]"
           >
             {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
@@ -554,20 +554,20 @@ export function RideMap({
           onClick={handleRecenter}
           aria-label="Recenter map"
           title="Recenter map"
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#383838] bg-[#242424]/95 text-[#F5F5F5] shadow-lg backdrop-blur transition hover:bg-[#333333]"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] backdrop-blur transition hover:bg-[var(--nr-map-chrome-hover)]"
         >
           <LocateFixed className="h-4 w-4" />
         </button>
       </div>
 
       {clickHint && (
-        <div className="pointer-events-none absolute left-3 top-3 z-[400] rounded-full border border-[#383838] bg-[#242424]/92 px-3 py-1.5 text-xs font-medium text-[#F5F5F5] shadow-lg backdrop-blur">
+        <div className="pointer-events-none absolute left-3 top-3 z-[400] rounded-full border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] px-3 py-1.5 text-xs font-medium text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] backdrop-blur">
           {clickHint}
         </div>
       )}
 
       {twoStagePlan && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-[#383838] bg-[#1C1C1C]/95 px-3 py-2 text-[11px] font-medium text-[#E5E5E5] shadow-lg backdrop-blur">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] px-3 py-2 text-[11px] font-medium text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] backdrop-blur">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1 w-4 rounded-full bg-[#60A5FA]" />
             Stage 1
@@ -586,7 +586,7 @@ export function RideMap({
       )}
 
       {!twoStagePlan && metroPlan && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-[#383838] bg-[#1C1C1C]/95 px-3 py-2 text-[11px] font-medium text-[#E5E5E5] shadow-lg backdrop-blur">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-[var(--nr-map-chrome-border)] bg-[var(--nr-map-chrome)] px-3 py-2 text-[11px] font-medium text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] backdrop-blur">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1 w-4 rounded-full bg-[#60A5FA]" />
             First-mile

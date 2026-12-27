@@ -51,13 +51,13 @@ export function ActiveTwoStageTracker({
   const canCancel = !isTerminal && journey.status !== 'second_stage_in_progress'
 
   return (
-    <div className="animate-fade-up space-y-3.5 rounded-2xl border border-white/[0.08] bg-[#19191b] p-5">
+    <div className="animate-fade-up space-y-3.5 rounded-2xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-xs text-[#85858b] tabular-nums">
+          <p className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
             Journey {journey.journey_code}
           </p>
-          <h2 className="mt-1 text-lg font-medium text-[#ededed]">
+          <h2 className="mt-1 text-lg font-medium text-[var(--nr-text)]">
             {TS_LABELS[journey.status] || journey.status}
           </h2>
         </div>
@@ -80,8 +80,8 @@ export function ActiveTwoStageTracker({
         <div
           className={`flex items-start gap-2 rounded-[10px] border px-3.5 py-2.5 text-xs ${
             journey.status === 'safe_fallback_required'
-              ? 'border-[#e5484d]/30 bg-[#e5484d]/[0.08] text-[#f09b9e]'
-              : 'border-[#e5a93b]/25 bg-[#e5a93b]/[0.08] text-[#e5c17a]'
+              ? 'border-[#e5484d]/30 bg-[#e5484d]/[0.08] text-[var(--nr-negative-text)]'
+              : 'border-[#e5a93b]/25 bg-[#e5a93b]/[0.08] text-[var(--nr-warning-text)]'
           }`}
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
@@ -90,77 +90,77 @@ export function ActiveTwoStageTracker({
       )}
 
       {journey.is_confirmed && !isTerminal && (
-        <div className="flex items-center gap-2 rounded-[10px] border border-[#4cc38a]/25 bg-[#4cc38a]/[0.08] px-3.5 py-2.5 text-xs text-[#84d9ae]">
+        <div className="flex items-center gap-2 rounded-[10px] border border-[#4cc38a]/25 bg-[#4cc38a]/[0.08] px-3.5 py-2.5 text-xs text-[var(--nr-positive-text)]">
           <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>Both Stage 1 and Stage 2 drivers have explicitly accepted your journey.</span>
         </div>
       )}
 
       {/* Stage 1 */}
-      <div className="rounded-xl border border-white/[0.06] bg-[#141415] p-3.5 text-xs">
+      <div className="rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-3.5 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-medium text-[#ededed]">
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--nr-text)]">
             <span className="h-2 w-2 rounded-full bg-[#60a5fa]" />
             Stage 1: Pickup → {hub.name}
           </span>
-          <span className="capitalize text-[#85858b]">
+          <span className="capitalize text-[var(--nr-muted)]">
             {s1 ? s1.status.replace('_', ' ') : '—'}
           </span>
         </div>
         {s1?.driver ? (
-          <div className="mt-1.5 space-y-0.5 text-[#a1a1a6]">
+          <div className="mt-1.5 space-y-0.5 text-[var(--nr-secondary)]">
             <p>
-              Driver: <span className="text-[#ededed]">{s1.driver.name}</span> ·{' '}
+              Driver: <span className="text-[var(--nr-text)]">{s1.driver.name}</span> ·{' '}
               {s1.driver.vehicle_model} ({s1.driver.vehicle_plate})
               {s1.driver.phone_masked && ` · ${s1.driver.phone_masked}`}
             </p>
             {!isTerminal && s1.driver.current_location && (() => {
               const f = describeDriverLocation(s1.driver.current_location)
               return f ? (
-                <p className="text-[11px] text-[#85858b]">
+                <p className="text-[11px] text-[var(--nr-muted)]">
                   {f.sourceLabel}{f.isStale ? ' · Stale' : ''} · {f.ageLabel}
                 </p>
               ) : null
             })()}
           </div>
         ) : (
-          <p className="mt-1.5 text-[#85858b]">No driver assigned yet</p>
+          <p className="mt-1.5 text-[var(--nr-muted)]">No driver assigned yet</p>
         )}
-        <p className="mt-1 text-xs text-[#85858b]">
+        <p className="mt-1 text-xs text-[var(--nr-muted)]">
           Transfer point only — NOT your final destination
         </p>
       </div>
 
       {/* Stage 2 (quiet Graphite surface + violet dot indicator) */}
-      <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-3.5 text-xs">
+      <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3.5 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-medium text-[#ededed]">
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--nr-text)]">
             <span className="h-2 w-2 rounded-full bg-[#a78bfa]" />
-            <Car className="h-3.5 w-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <Car className="h-3.5 w-3.5 text-[var(--nr-muted)]" strokeWidth={1.5} />
             Stage 2: {hub.name} → Final destination
           </span>
-          <span className="capitalize text-[#85858b]">
+          <span className="capitalize text-[var(--nr-muted)]">
             {s2 ? s2.status.replace('_', ' ') : '—'}
           </span>
         </div>
         {s2?.driver ? (
-          <div className="mt-1.5 space-y-0.5 text-[#a1a1a6]">
+          <div className="mt-1.5 space-y-0.5 text-[var(--nr-secondary)]">
             <p>
-              Driver: <span className="text-[#ededed]">{s2.driver.name}</span> ·{' '}
+              Driver: <span className="text-[var(--nr-text)]">{s2.driver.name}</span> ·{' '}
               {s2.driver.vehicle_model} ({s2.driver.vehicle_plate})
               {s2.driver.phone_masked && ` · ${s2.driver.phone_masked}`}
             </p>
             {!isTerminal && s2.driver.current_location && (() => {
               const f = describeDriverLocation(s2.driver.current_location)
               return f ? (
-                <p className="text-[11px] text-[#85858b]">
+                <p className="text-[11px] text-[var(--nr-muted)]">
                   {f.sourceLabel}{f.isStale ? ' · Stale' : ''} · {f.ageLabel}
                 </p>
               ) : null
             })()}
           </div>
         ) : (
-          <p className="mt-1.5 font-medium text-[#e5484d]">
+          <p className="mt-1.5 font-medium text-[var(--nr-negative-text)]">
             No confirmed second-stage driver right now
           </p>
         )}
@@ -194,16 +194,16 @@ export function ActiveTwoStageTracker({
         </Button>
       )}
 
-      <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#141415] px-3.5 py-3 text-xs">
-        <span className="text-[#85858b]">Est. combined total</span>
-        <span className="font-mono text-sm font-medium text-[#ededed] tabular-nums">
+      <div className="flex items-center justify-between rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3.5 py-3 text-xs">
+        <span className="text-[var(--nr-muted)]">Est. combined total</span>
+        <span className="font-mono text-sm font-medium text-[var(--nr-text)] tabular-nums">
           {formatCurrency(journey.plan.combined_fare)} · ~
           {formatDuration(journey.plan.combined_time_min)}
         </span>
       </div>
 
       {journey.status === 'cancelled' && (
-        <div className="flex items-center gap-2 rounded-[10px] border border-[#e5484d]/25 bg-[#e5484d]/[0.08] px-3.5 py-2.5 text-xs text-[#f09b9e]">
+        <div className="flex items-center gap-2 rounded-[10px] border border-[#e5484d]/25 bg-[#e5484d]/[0.08] px-3.5 py-2.5 text-xs text-[var(--nr-negative-text)]">
           <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>Two-Stage journey cancelled</span>
         </div>
@@ -237,7 +237,7 @@ export function ActiveTwoStageTracker({
         title="Cancel this Two-Stage journey?"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#a1a1a6]">
+          <p className="text-sm text-[var(--nr-secondary)]">
             This will cancel the journey and any linked legs that have not yet started.
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

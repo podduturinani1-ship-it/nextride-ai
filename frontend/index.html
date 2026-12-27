@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#141415" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>NextRide AI — Hyderabad Ride & Transit Booking</title>
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('nextride_theme')
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark'
+          var root = document.documentElement
+          root.dataset.theme = theme
+          root.classList.toggle('dark', theme === 'dark')
+          root.classList.toggle('light', theme === 'light')
+          root.style.backgroundColor = theme === 'light' ? '#f4f4f6' : '#141415'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f4f6' : '#141415')
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,7 +28,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#141415] text-[#ededed] antialiased selection:bg-[#ededed] selection:text-[#0f0f10]">
+  <body class="bg-[var(--nr-bg)] text-[var(--nr-text)] antialiased selection:bg-[var(--nr-accent)] selection:text-[var(--nr-accent-fg)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

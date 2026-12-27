@@ -141,8 +141,8 @@ export function LocationInput({
       ? 'flex h-12 items-center gap-2 px-3'
       : `flex items-center gap-3 rounded-[10px] border px-3.5 py-2.5 transition-colors ${
           isActive
-            ? 'border-white/25 bg-[#232325]'
-            : 'border-white/[0.08] bg-[#141415] hover:border-white/[0.16]'
+            ? 'border-[var(--nr-border-focus)] bg-[var(--nr-raised)]'
+            : 'border-[var(--nr-border)] bg-[var(--nr-bg)] hover:border-[var(--nr-border-strong)]'
         }`
 
   return (
@@ -160,7 +160,7 @@ export function LocationInput({
 
         <div className="min-w-0 flex-1">
           {variant === 'standalone' && (
-            <span className="block text-xs text-[#85858b]">{label}</span>
+            <span className="block text-xs text-[var(--nr-muted)]">{label}</span>
           )}
           <input
             type="text"
@@ -179,19 +179,19 @@ export function LocationInput({
             }}
             placeholder={placeholder}
             aria-label={label}
-            className="w-full bg-transparent text-sm font-medium text-[#ededed] placeholder:font-normal placeholder:text-[#85858b] focus:outline-none"
+            className="w-full bg-transparent text-sm font-medium text-[var(--nr-text)] placeholder:font-normal placeholder:text-[var(--nr-muted)] focus:outline-none"
           />
         </div>
 
         {searching && (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#85858b]" strokeWidth={1.5} />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} />
         )}
 
         {!searching && query && (
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-[6px] p-1 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+            className="rounded-[6px] p-1 text-[var(--nr-muted)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)]"
             aria-label={`Clear ${label}`}
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
@@ -205,7 +205,7 @@ export function LocationInput({
             disabled={locating}
             title="Use current location"
             aria-label="Use current location"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#232325] text-[#ededed] transition-colors hover:bg-[#2c2c30] disabled:opacity-45"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)] disabled:opacity-45"
           >
             {locating ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
@@ -220,15 +220,15 @@ export function LocationInput({
         (suggestions.length > 0 ||
           searchError ||
           (!searching && query.trim().length >= 3 && !value)) && (
-          <div className="animate-fade-up absolute left-0 right-0 top-[calc(100%+6px)] z-[60] overflow-hidden rounded-xl border border-white/[0.1] bg-[#19191b] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+          <div className="animate-fade-up absolute left-0 right-0 top-[calc(100%+6px)] z-[60] overflow-hidden rounded-xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] shadow-[var(--nr-shadow-float)]">
             {searchError && (
-              <div className="flex items-start gap-2 bg-[#e5a93b]/[0.08] px-3.5 py-2.5 text-xs text-[#e5c17a]">
+              <div className="flex items-start gap-2 bg-[#e5a93b]/[0.08] px-3.5 py-2.5 text-xs text-[var(--nr-warning-text)]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{searchError}</span>
               </div>
             )}
             {!searchError && suggestions.length === 0 && !searching && (
-              <div className="px-3.5 py-3 text-xs text-[#85858b]">
+              <div className="px-3.5 py-3 text-xs text-[var(--nr-muted)]">
                 No locations found in Hyderabad
               </div>
             )}
@@ -239,31 +239,31 @@ export function LocationInput({
                   key={`${place.lat}-${place.lng}-${idx}`}
                   type="button"
                   onClick={() => handleSelect(place)}
-                  className={`flex w-full items-start gap-3 border-b border-white/[0.06] px-3.5 py-2.5 text-left transition-colors last:border-b-0 ${
-                    outOfArea ? 'hover:bg-[#e5a93b]/[0.08]' : 'hover:bg-[#232325]'
+                  className={`flex w-full items-start gap-3 border-b border-[var(--nr-border-subtle)] px-3.5 py-2.5 text-left transition-colors last:border-b-0 ${
+                    outOfArea ? 'hover:bg-[#e5a93b]/[0.08]' : 'hover:bg-[var(--nr-raised)]'
                   }`}
                 >
                   <span
                     className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] ${
                       outOfArea
-                        ? 'bg-[#e5a93b]/15 text-[#e5a93b]'
-                        : 'bg-[#232325] text-[#85858b]'
+                        ? 'bg-[#e5a93b]/15 text-[var(--nr-warning-text)]'
+                        : 'bg-[var(--nr-raised)] text-[var(--nr-muted)]'
                     }`}
                   >
                     <MapPin className="h-4 w-4" strokeWidth={1.5} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-[#ededed]">
+                      <p className="truncate text-sm font-medium text-[var(--nr-text)]">
                         {place.short_name}
                       </p>
                       {outOfArea && (
-                        <span className="shrink-0 rounded-md border border-[#e5a93b]/25 bg-[#e5a93b]/10 px-1.5 py-0.5 text-xs text-[#e5c17a]">
+                        <span className="shrink-0 rounded-md border border-[#e5a93b]/25 bg-[#e5a93b]/10 px-1.5 py-0.5 text-xs text-[var(--nr-warning-text)]">
                           Outside area
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-xs text-[#85858b]">{place.display_name}</p>
+                    <p className="truncate text-xs text-[var(--nr-muted)]">{place.display_name}</p>
                   </div>
                 </button>
               )

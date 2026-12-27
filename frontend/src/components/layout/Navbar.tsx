@@ -3,14 +3,15 @@ import { Bookmark, Grid2X2, Home, LogOut, Menu, User, X } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { ThemeToggle } from '../common/ThemeToggle'
 
 export function BrandLogo() {
   return (
     <Link
       to="/"
-      className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[#ededed] transition-opacity hover:opacity-90"
+      className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[var(--nr-text)] transition-opacity hover:opacity-90"
     >
-      <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[#ededed] text-[#0f0f10]">
+      <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]">
         <svg
           width="16"
           height="16"
@@ -27,7 +28,7 @@ export function BrandLogo() {
         </svg>
       </span>
       <span className="text-base font-medium tracking-tight">
-        NextRide <span className="text-[#85858b]">AI</span>
+        NextRide <span className="text-[var(--nr-muted)]">AI</span>
       </span>
     </Link>
   )
@@ -58,13 +59,13 @@ export function Navbar() {
   const desktopLink = (active: boolean) =>
     `inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[8px] px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 lg:px-3 ${
       active
-        ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-        : 'text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]'
+        ? 'bg-[var(--nr-raised)] text-[var(--nr-text)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+        : 'text-[var(--nr-secondary)] hover:bg-[var(--nr-card)] hover:text-[var(--nr-text)]'
     }`
 
   return (
     <header
-      className={`sticky top-0 z-[700] border-b border-white/[0.08] bg-[#0f0f10]/95 backdrop-blur-md ${
+      className={`sticky top-0 z-[700] border-b border-[var(--nr-border)] bg-[var(--nr-deep-translucent)] backdrop-blur-md ${
         isPassengerScreen ? 'hidden md:block' : 'block'
       }`}
     >
@@ -112,23 +113,24 @@ export function Navbar() {
         </div>
 
         <div className="hidden shrink-0 items-center gap-1.5 md:flex lg:gap-2">
+          <ThemeToggle />
           {!user ? (
             <>
               <Link
                 to="/login?role=driver"
-                className="shrink-0 whitespace-nowrap rounded-[8px] px-2.5 py-1.5 text-sm font-medium text-[#a1a1a6] transition-colors hover:text-[#ededed] lg:px-3"
+                className="shrink-0 whitespace-nowrap rounded-[8px] px-2.5 py-1.5 text-sm font-medium text-[var(--nr-secondary)] transition-colors hover:text-[var(--nr-text)] lg:px-3"
               >
                 Drive
               </Link>
               <Link
                 to="/login"
-                className="shrink-0 whitespace-nowrap rounded-[8px] px-2.5 py-1.5 text-sm font-medium text-[#ededed] transition-colors hover:bg-[#19191b] lg:px-3"
+                className="shrink-0 whitespace-nowrap rounded-[8px] px-2.5 py-1.5 text-sm font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-card)] lg:px-3"
               >
                 Log in
               </Link>
               <Link
                 to="/register"
-                className="shrink-0 whitespace-nowrap rounded-[8px] bg-[#ededed] px-3.5 py-2 text-sm font-medium text-[#0f0f10] transition-colors hover:bg-white lg:px-4"
+                className="shrink-0 whitespace-nowrap rounded-[8px] bg-[var(--nr-accent)] px-3.5 py-2 text-sm font-medium text-[var(--nr-accent-fg)] transition-colors hover:bg-[var(--nr-accent-hover)] lg:px-4"
               >
                 Sign up
               </Link>
@@ -137,18 +139,18 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 to={user.role === 'driver' ? '/driver' : '/account'}
-                className="flex items-center gap-2 rounded-[8px] border border-white/[0.08] bg-[#19191b] px-3 py-1.5 text-sm font-medium text-[#ededed] transition-colors hover:bg-[#232325]"
+                className="flex items-center gap-2 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-card)] px-3 py-1.5 text-sm font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-raised)]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#232325] text-xs font-medium text-[#ededed]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--nr-raised)] text-xs font-medium text-[var(--nr-text)]">
                   {user.name.charAt(0).toUpperCase()}
                 </span>
                 <span>{user.name.split(' ')[0]}</span>
-                <span className="text-xs text-[#85858b]">{user.role === 'driver' ? 'Driver' : 'Passenger'}</span>
+                <span className="text-xs text-[var(--nr-muted)]">{user.role === 'driver' ? 'Driver' : 'Passenger'}</span>
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#85858b] transition-colors hover:bg-[#19191b] hover:text-[#ededed]"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--nr-muted)] transition-colors hover:bg-[var(--nr-card)] hover:text-[var(--nr-text)]"
                 title="Sign out"
                 aria-label="Sign out"
               >
@@ -158,43 +160,46 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDriverMenuOpen((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#ededed] hover:bg-[#19191b] md:hidden"
-          aria-label="Toggle navigation menu"
-        >
-          {driverMenuOpen ? (
-            <X className="h-5 w-5" strokeWidth={1.5} />
-          ) : (
-            <Menu className="h-5 w-5" strokeWidth={1.5} />
-          )}
-        </button>
+        <div className="flex items-center gap-1.5 md:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setDriverMenuOpen((v) => !v)}
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--nr-text)] hover:bg-[var(--nr-raised)]"
+            aria-label="Toggle navigation menu"
+          >
+            {driverMenuOpen ? (
+              <X className="h-5 w-5" strokeWidth={1.5} />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={1.5} />
+            )}
+          </button>
+        </div>
       </div>
 
       {driverMenuOpen && (
-        <div className="border-t border-white/[0.08] bg-[#19191b] px-4 py-3 md:hidden">
+        <div className="border-t border-[var(--nr-border)] bg-[var(--nr-card)] px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1">
             {user?.role === 'driver' ? (
               <>
                 <NavLink
                   to="/driver"
                   onClick={() => setDriverMenuOpen(false)}
-                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[#ededed] hover:bg-[#232325]"
+                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[var(--nr-text)] hover:bg-[var(--nr-raised)]"
                 >
                   Dashboard
                 </NavLink>
                 <NavLink
                   to="/driver/rides"
                   onClick={() => setDriverMenuOpen(false)}
-                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[#ededed] hover:bg-[#232325]"
+                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[var(--nr-text)] hover:bg-[var(--nr-raised)]"
                 >
                   Trip history
                 </NavLink>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="mt-1 rounded-[8px] border border-white/[0.08] px-3 py-2.5 text-left text-sm font-medium text-[#e5484d] hover:bg-[#232325]"
+                  className="mt-1 rounded-[8px] border border-[var(--nr-border)] px-3 py-2.5 text-left text-sm font-medium text-[var(--nr-negative-text)] hover:bg-[var(--nr-raised)]"
                 >
                   Sign out
                 </button>
@@ -204,21 +209,21 @@ export function Navbar() {
                 <NavLink
                   to="/"
                   onClick={() => setDriverMenuOpen(false)}
-                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[#ededed] hover:bg-[#232325]"
+                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[var(--nr-text)] hover:bg-[var(--nr-raised)]"
                 >
                   Passenger home
                 </NavLink>
                 <NavLink
                   to="/login?role=driver"
                   onClick={() => setDriverMenuOpen(false)}
-                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[#a1a1a6] hover:bg-[#232325]"
+                  className="rounded-[8px] px-3 py-2.5 text-sm font-medium text-[var(--nr-secondary)] hover:bg-[var(--nr-raised)]"
                 >
                   Driver login
                 </NavLink>
                 <NavLink
                   to="/register"
                   onClick={() => setDriverMenuOpen(false)}
-                  className="mt-1 rounded-[8px] bg-[#ededed] px-3 py-2.5 text-center text-sm font-medium text-[#0f0f10]"
+                  className="mt-1 rounded-[8px] bg-[var(--nr-accent)] px-3 py-2.5 text-center text-sm font-medium text-[var(--nr-accent-fg)]"
                 >
                   Create account
                 </NavLink>

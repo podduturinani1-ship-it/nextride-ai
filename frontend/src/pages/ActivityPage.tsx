@@ -322,8 +322,8 @@ export function ActivityPage() {
       <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-medium tracking-tight text-[#ededed]">Activity</h1>
-            <p className="mt-1.5 text-sm text-[#a1a1a6]">
+            <h1 className="text-3xl font-medium tracking-tight text-[var(--nr-text)]">Activity</h1>
+            <p className="mt-1.5 text-sm text-[var(--nr-secondary)]">
               Direct, Metro + Ride, and Two-Stage trips
             </p>
           </div>
@@ -348,8 +348,8 @@ export function ActivityPage() {
               onClick={() => setFilter(f.key)}
               className={`shrink-0 rounded-[8px] px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 filter === f.key
-                  ? 'bg-[#ededed] text-[#0f0f10]'
-                  : 'border border-white/[0.08] bg-[#19191b] text-[#a1a1a6] hover:text-[#ededed]'
+                  ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                  : 'border border-[var(--nr-border)] bg-[var(--nr-card)] text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
               }`}
             >
               {f.label}
@@ -365,7 +365,7 @@ export function ActivityPage() {
 
         {loading ? (
           <div className="flex h-56 items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-[#85858b]" strokeWidth={1.5} />
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--nr-muted)]" strokeWidth={1.5} />
           </div>
         ) : filtered.length === 0 ? (
           <div className="mt-6">
@@ -387,19 +387,19 @@ export function ActivityPage() {
               return (
                 <div key={`${item.kind}-${item.id}`} className="flex items-start gap-3 sm:gap-4">
                   <div className="w-11 shrink-0 pt-3 text-center">
-                    <p className="text-xs text-[#85858b]">{db.month}</p>
-                    <p className="font-mono text-base font-medium text-[#ededed] tabular-nums">
+                    <p className="text-xs text-[var(--nr-muted)]">{db.month}</p>
+                    <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
                       {db.day}
                     </p>
                   </div>
 
-                  <div className="min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[#19191b] p-4 transition-colors hover:border-white/[0.16]">
+                  <div className="min-w-0 flex-1 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-card)] p-4 transition-colors hover:border-[var(--nr-border-strong)]">
                     <button
                       type="button"
                       onClick={() => setSelected(item)}
                       className="flex w-full items-start gap-3 text-left"
                     >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#232325] text-[#a1a1a6]">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]">
                         {item.kind === 'metro' ? (
                           <TrainFront className="h-[18px] w-[18px]" strokeWidth={1.5} />
                         ) : item.kind === 'two_stage' ? (
@@ -409,11 +409,11 @@ export function ActivityPage() {
                         )}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs text-[#85858b]">{item.subtitle}</p>
-                        <p className="mt-0.5 truncate text-base font-medium text-[#ededed]">
+                        <p className="text-xs text-[var(--nr-muted)]">{item.subtitle}</p>
+                        <p className="mt-0.5 truncate text-base font-medium text-[var(--nr-text)]">
                           {item.title}
                         </p>
-                        <p className="mt-1 font-mono text-sm font-medium text-[#ededed] tabular-nums">
+                        <p className="mt-1 font-mono text-sm font-medium text-[var(--nr-text)] tabular-nums">
                           {formatCurrency(item.fare)}
                         </p>
                       </div>
@@ -440,12 +440,12 @@ export function ActivityPage() {
                       </div>
                     </button>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--nr-border-subtle)] pt-3">
                       {item.statusGroup === 'active' ? (
                         <button
                           type="button"
                           onClick={() => handleOpenActiveRide(item)}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-colors hover:bg-white"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[var(--nr-accent)] px-3 text-xs font-medium text-[var(--nr-accent-fg)] transition-colors hover:bg-[var(--nr-accent-hover)]"
                         >
                           View active ride
                           <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -454,7 +454,7 @@ export function ActivityPage() {
                         <button
                           type="button"
                           onClick={() => handleRebook(item)}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-colors hover:bg-[#2c2c30]"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] px-3 text-xs font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-hover)]"
                         >
                           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
                           Rebook
@@ -465,14 +465,14 @@ export function ActivityPage() {
                           type="button"
                           disabled={cancellingId === item.id}
                           onClick={() => setCancelTarget(item)}
-                          className="inline-flex h-8 items-center rounded-[8px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f09b9e] transition-colors hover:bg-[#e5484d]/20 disabled:opacity-50"
+                          className="inline-flex h-8 items-center rounded-[8px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-3 text-xs font-medium text-[var(--nr-negative-text)] transition-colors hover:bg-[#e5484d]/20 disabled:opacity-50"
                         >
                           {item.kind === 'direct' ? 'Cancel ride' : 'Cancel journey'}
                         </button>
                       )}
                       {item.statusGroup === 'completed' && (
                         reviewsByBooking[item.id] ? (
-                          <span className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#e5a93b]/30 bg-[#e5a93b]/10 px-2.5 text-xs font-medium text-[#e5a93b]">
+                          <span className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#e5a93b]/30 bg-[#e5a93b]/10 px-2.5 text-xs font-medium text-[var(--nr-warning-text)]">
                             <Star className="h-3.5 w-3.5 fill-[#e5a93b]" strokeWidth={1.5} />
                             Rated {reviewsByBooking[item.id].rating}/5
                           </span>
@@ -515,7 +515,7 @@ export function ActivityPage() {
                                     }
                               )
                             }
-                            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#e5a93b]/35 bg-[#e5a93b]/10 px-3 text-xs font-medium text-[#e5a93b] transition-colors hover:bg-[#e5a93b]/20"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#e5a93b]/35 bg-[#e5a93b]/10 px-3 text-xs font-medium text-[var(--nr-warning-text)] transition-colors hover:bg-[#e5a93b]/20"
                           >
                             <Star className="h-3.5 w-3.5" strokeWidth={1.5} />
                             {item.kind === 'direct' ? 'Rate ride' : 'Rate journey'}
@@ -525,7 +525,7 @@ export function ActivityPage() {
                       <button
                         type="button"
                         onClick={() => setSelected(item)}
-                        className="text-xs font-medium text-[#a1a1a6] transition-colors hover:text-[#ededed]"
+                        className="text-xs font-medium text-[var(--nr-secondary)] transition-colors hover:text-[var(--nr-text)]"
                       >
                         View details
                       </button>
@@ -569,54 +569,54 @@ export function ActivityPage() {
                   {selected.raw.status.replace(/_/g, ' ')}
                 </Badge>
               )}
-              <span className="font-mono text-xl font-medium text-[#ededed] tabular-nums">
+              <span className="font-mono text-xl font-medium text-[var(--nr-text)] tabular-nums">
                 {formatCurrency(selected.fare)}
               </span>
             </div>
 
-            <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#141415] p-4 text-sm">
+            <div className="space-y-3 rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] p-4 text-sm">
               <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#4cc38a]" strokeWidth={1.5} />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nr-positive-text)]" strokeWidth={1.5} />
                 <div>
-                  <p className="text-xs text-[#85858b]">Pickup</p>
-                  <p className="font-medium text-[#ededed]">{selected.pickup.address}</p>
+                  <p className="text-xs text-[var(--nr-muted)]">Pickup</p>
+                  <p className="font-medium text-[var(--nr-text)]">{selected.pickup.address}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e5484d]" strokeWidth={1.5} />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nr-negative-text)]" strokeWidth={1.5} />
                 <div>
-                  <p className="text-xs text-[#85858b]">Destination</p>
-                  <p className="font-medium text-[#ededed]">{selected.destination.address}</p>
+                  <p className="text-xs text-[var(--nr-muted)]">Destination</p>
+                  <p className="font-medium text-[var(--nr-text)]">{selected.destination.address}</p>
                 </div>
               </div>
             </div>
 
             {selected.kind === 'direct' && (
               <>
-                <p className="font-mono text-xs text-[#a1a1a6] tabular-nums">
+                <p className="font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
                   {formatDistance(selected.raw.distance_km)} ·{' '}
                   {formatDuration(selected.raw.duration_min)} ·{' '}
                   {formatCategoryLabel(selected.raw.category)}
                 </p>
                 {selected.raw.driver && (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#232325] p-3.5 text-sm">
-                    <p className="text-xs text-[#85858b]">Driver</p>
-                    <p className="mt-0.5 font-medium text-[#ededed]">{selected.raw.driver.name}</p>
-                    <p className="text-xs text-[#a1a1a6]">
+                  <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5 text-sm">
+                    <p className="text-xs text-[var(--nr-muted)]">Driver</p>
+                    <p className="mt-0.5 font-medium text-[var(--nr-text)]">{selected.raw.driver.name}</p>
+                    <p className="text-xs text-[var(--nr-secondary)]">
                       {selected.raw.driver.vehicle_model} · {selected.raw.driver.vehicle_plate}
                     </p>
                   </div>
                 )}
                 <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#a1a1a6]">
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--nr-secondary)]">
                     <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Timeline
                   </p>
-                  <div className="space-y-2 border-l border-white/[0.12] pl-3.5 text-xs">
+                  <div className="space-y-2 border-l border-[var(--nr-border-mid)] pl-3.5 text-xs">
                     {selected.raw.status_history.map((h, i) => (
                       <div key={i}>
-                        <p className="font-medium text-[#ededed]">{h.note}</p>
-                        <p className="font-mono text-[#85858b] tabular-nums">
+                        <p className="font-medium text-[var(--nr-text)]">{h.note}</p>
+                        <p className="font-mono text-[var(--nr-muted)] tabular-nums">
                           {formatDateTime(h.timestamp)}
                         </p>
                       </div>
@@ -627,37 +627,37 @@ export function ActivityPage() {
             )}
 
             {selected.kind === 'metro' && (
-              <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#232325] p-3.5 text-xs text-[#a1a1a6]">
+              <div className="space-y-2 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5 text-xs text-[var(--nr-secondary)]">
                 <p className="tabular-nums">
-                  <span className="text-[#ededed]">1. First-mile:</span>{' '}
+                  <span className="text-[var(--nr-text)]">1. First-mile:</span>{' '}
                   {selected.raw.plan.origin_station.name} (
                   {formatCurrency(selected.raw.plan.first_mile.estimated_fare)})
                 </p>
                 <p className="tabular-nums">
-                  <span className="text-[#ededed]">2. Metro:</span>{' '}
+                  <span className="text-[var(--nr-text)]">2. Metro:</span>{' '}
                   {selected.raw.plan.origin_station.name} →{' '}
                   {selected.raw.plan.destination_station.name} (
                   {formatCurrency(selected.raw.plan.metro.fare_inr)})
                 </p>
                 <p className="tabular-nums">
-                  <span className="text-[#ededed]">3. Last-mile:</span> to final destination (
+                  <span className="text-[var(--nr-text)]">3. Last-mile:</span> to final destination (
                   {formatCurrency(selected.raw.plan.last_mile.estimated_fare)})
                 </p>
               </div>
             )}
 
             {selected.kind === 'two_stage' && (
-              <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#232325] p-3.5 text-xs text-[#a1a1a6]">
+              <div className="space-y-2 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5 text-xs text-[var(--nr-secondary)]">
                 <p>
-                  <span className="text-[#ededed]">Transfer hub:</span>{' '}
+                  <span className="text-[var(--nr-text)]">Transfer hub:</span>{' '}
                   {selected.raw.plan.intermediate_point.name}
                 </p>
                 <p className="tabular-nums">
-                  <span className="text-[#ededed]">Stage 1:</span>{' '}
+                  <span className="text-[var(--nr-text)]">Stage 1:</span>{' '}
                   {formatCurrency(selected.raw.plan.stage_1.estimated_fare)}
                 </p>
                 <p className="tabular-nums">
-                  <span className="text-[#ededed]">Stage 2:</span>{' '}
+                  <span className="text-[var(--nr-text)]">Stage 2:</span>{' '}
                   {formatCurrency(selected.raw.plan.stage_2.estimated_fare)}
                 </p>
               </div>
@@ -701,7 +701,7 @@ export function ActivityPage() {
         }
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#a1a1a6]">
+          <p className="text-sm text-[var(--nr-secondary)]">
             {cancelTarget?.kind === 'direct'
               ? 'This will stop driver matching and cancel your ride booking.'
               : 'This will cancel the journey and any linked legs that have not yet started.'}

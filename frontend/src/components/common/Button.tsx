@@ -13,15 +13,15 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#ededed] text-[#0f0f10] hover:bg-white border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]',
+    'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)] hover:bg-[var(--nr-accent-hover)] border border-[var(--nr-border)] shadow-[inset_0_1px_0_var(--nr-accent-inset)]',
   secondary:
-    'bg-[#232325] text-[#ededed] hover:bg-[#2c2c30] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
+    'bg-[var(--nr-raised)] text-[var(--nr-text)] hover:bg-[var(--nr-hover)] border border-[var(--nr-border)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]',
   ghost:
-    'bg-transparent text-[#a1a1a6] hover:bg-[#232325] hover:text-[#ededed] border border-transparent',
+    'bg-transparent text-[var(--nr-secondary)] hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)] border border-transparent',
   danger:
-    'bg-[#e5484d] text-[#0f0f10] hover:bg-[#ee5b60] border border-[#e5484d]',
+    'bg-[var(--nr-negative)] text-[var(--nr-negative-fg)] hover:bg-[var(--nr-negative-hover)] border border-[var(--nr-negative)]',
   success:
-    'bg-[#4cc38a] text-[#0f0f10] hover:bg-[#5cd098] border border-[#4cc38a]',
+    'bg-[var(--nr-positive)] text-[var(--nr-positive-fg)] hover:bg-[var(--nr-positive-hover)] border border-[var(--nr-positive)]',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -43,7 +43,7 @@ export function Button({
   return (
     <button
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ededed] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 ${variantClasses[variant]} ${sizeClasses[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent)] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 ${variantClasses[variant]} ${sizeClasses[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...props}
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}

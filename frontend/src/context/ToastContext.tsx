@@ -52,24 +52,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               ? 'border-[#4cc38a]/30'
               : toast.variant === 'error'
                 ? 'border-[#e5484d]/30'
-                : 'border-white/[0.1]'
+                : 'border-[var(--nr-border-mid)]'
           const iconColor =
             toast.variant === 'success'
-              ? 'text-[#4cc38a]'
+              ? 'text-[var(--nr-positive-text)]'
               : toast.variant === 'error'
-                ? 'text-[#e5484d]'
-                : 'text-[#a1a1a6]'
+                ? 'text-[var(--nr-negative-text)]'
+                : 'text-[var(--nr-secondary)]'
           return (
             <div
               key={toast.id}
-              className={`animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl border bg-[#19191b] px-4 py-3 text-sm text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${borderColor}`}
+              className={`animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl border bg-[var(--nr-card)] px-4 py-3 text-sm text-[var(--nr-text)] shadow-[var(--nr-shadow-float)] ${borderColor}`}
             >
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} strokeWidth={1.5} />
               <p className="flex-1 leading-snug">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="text-[#85858b] transition-colors hover:text-[#ededed]"
+                className="text-[var(--nr-muted)] transition-colors hover:text-[var(--nr-text)]"
                 aria-label="Dismiss notification"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />

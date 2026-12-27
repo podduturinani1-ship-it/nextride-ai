@@ -112,26 +112,26 @@ export function PostRideReviewModal({
   return (
     <Modal open={open} onClose={onClose} title={t.reviewTitle}>
       <div className="space-y-4">
-        <div className="rounded-xl border border-white/[0.08] bg-[#141415] p-3.5 text-sm">
+        <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3.5 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-xs text-[#85858b] tabular-nums">
+            <span className="font-mono text-xs text-[var(--nr-muted)] tabular-nums">
               {ride.booking_code}
             </span>
             {ride.fare_final != null && (
-              <span className="font-mono text-xs font-medium text-[#ededed] tabular-nums">
+              <span className="font-mono text-xs font-medium text-[var(--nr-text)] tabular-nums">
                 {formatCurrency(ride.fare_final, ride.currency)}
               </span>
             )}
           </div>
-          <p className="mt-1 font-medium text-[#ededed]">{ride.destination_address}</p>
-          <p className="mt-0.5 text-xs text-[#a1a1a6]">
+          <p className="mt-1 font-medium text-[var(--nr-text)]">{ride.destination_address}</p>
+          <p className="mt-0.5 text-xs text-[var(--nr-secondary)]">
             {formatCategoryLabel(ride.category)}
             {ride.driver_name ? ` · ${ride.driver_name}` : ''}
             {ride.vehicle_plate ? ` · ${ride.vehicle_plate}` : ''}
           </p>
         </div>
 
-        <p className="text-xs text-[#85858b]">{t.reviewSubtitle}</p>
+        <p className="text-xs text-[var(--nr-muted)]">{t.reviewSubtitle}</p>
 
         {/* Explicit 1–5 star rating picker */}
         <div className="flex items-center justify-center gap-2 py-1" role="radiogroup" aria-label="Star rating">
@@ -150,8 +150,8 @@ export function PostRideReviewModal({
                 }}
                 className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
                   active
-                    ? 'border-[#e5a93b]/60 bg-[#e5a93b]/15 text-[#e5a93b]'
-                    : 'border-white/[0.08] bg-[#232325] text-[#85858b] hover:text-[#ededed]'
+                    ? 'border-[#e5a93b]/60 bg-[#e5a93b]/15 text-[var(--nr-warning-text)]'
+                    : 'border-[var(--nr-border)] bg-[var(--nr-raised)] text-[var(--nr-muted)] hover:text-[var(--nr-text)]'
                 }`}
               >
                 <Star
@@ -169,7 +169,7 @@ export function PostRideReviewModal({
           placeholder={t.reviewCommentPlaceholder}
           rows={3}
           aria-label="Review comment"
-          className="w-full resize-none rounded-xl border border-white/[0.1] bg-[#141415] px-3.5 py-2.5 text-sm text-[#ededed] placeholder:text-[#6f6f76] focus:border-white/30 focus:outline-none"
+          className="w-full resize-none rounded-xl border border-[var(--nr-border-mid)] bg-[var(--nr-bg)] px-3.5 py-2.5 text-sm text-[var(--nr-text)] placeholder:text-[var(--nr-placeholder)] focus:border-[var(--nr-border-focus)] focus:outline-none"
         />
 
         {errorMsg && <StatusBanner variant="warning">{errorMsg}</StatusBanner>}
@@ -188,7 +188,7 @@ export function PostRideReviewModal({
               <button
                 type="button"
                 onClick={() => onSkip(ride.booking_id)}
-                className="flex-1 rounded-[8px] border border-white/[0.08] bg-[#232325] py-2 text-xs font-medium text-[#a1a1a6] transition-colors hover:text-[#ededed]"
+                className="flex-1 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-raised)] py-2 text-xs font-medium text-[var(--nr-secondary)] transition-colors hover:text-[var(--nr-text)]"
               >
                 {t.reviewSkip}
               </button>
@@ -197,7 +197,7 @@ export function PostRideReviewModal({
               <button
                 type="button"
                 onClick={() => onDismiss(ride.booking_id)}
-                className="flex-1 rounded-[8px] border border-white/[0.06] py-2 text-xs font-medium text-[#85858b] transition-colors hover:text-[#ededed]"
+                className="flex-1 rounded-[8px] border border-[var(--nr-border-subtle)] py-2 text-xs font-medium text-[var(--nr-muted)] transition-colors hover:text-[var(--nr-text)]"
               >
                 {t.reviewDismiss}
               </button>

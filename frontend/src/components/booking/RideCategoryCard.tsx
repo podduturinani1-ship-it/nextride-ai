@@ -3,7 +3,7 @@ import type { RideCategoryId, RideEstimateCategory } from '../../types'
 import { formatCurrency, formatDuration } from '../../utils/format'
 
 function CategoryIcon({ id, active }: { id: RideCategoryId; active: boolean }) {
-  const cls = `h-6 w-6 ${active ? 'text-neutral-950' : 'text-neutral-700'}`
+  const cls = `h-6 w-6 ${active ? 'text-[var(--nr-text)]' : 'text-[var(--nr-secondary)]'}`
   switch (id) {
     case 'bike':
       return <Bike className={cls} />
@@ -31,13 +31,13 @@ export function RideCategoryCard({
       onClick={onSelect}
       className={`flex w-full items-center gap-3.5 rounded-xl border p-3.5 text-left transition-all ${
         selected
-          ? 'border-neutral-950 bg-neutral-50 ring-1 ring-neutral-950'
-          : 'border-neutral-200 bg-white hover:border-neutral-400 hover:bg-neutral-50/50'
+          ? 'border-neutral-950 bg-[var(--nr-bg)] ring-1 ring-[var(--nr-accent)]'
+          : 'border-[var(--nr-border)] bg-[var(--nr-card)] hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-bg)]/50'
       }`}
     >
       <div
         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-          selected ? 'bg-white shadow-sm ring-1 ring-neutral-200' : 'bg-neutral-100'
+          selected ? 'bg-white shadow-sm ring-1 ring-neutral-200' : 'bg-[var(--nr-raised)]'
         }`}
       >
         <CategoryIcon id={category.id} active={selected} />
@@ -45,14 +45,14 @@ export function RideCategoryCard({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-[15px] font-semibold text-neutral-950">{category.name}</span>
-          <span className="inline-flex items-center gap-0.5 text-xs text-neutral-500">
+          <span className="text-[15px] font-semibold text-[var(--nr-text)]">{category.name}</span>
+          <span className="inline-flex items-center gap-0.5 text-xs text-[var(--nr-muted)]">
             <Users className="h-3 w-3" />
             {category.capacity}
           </span>
         </div>
-        <p className="mt-0.5 truncate text-xs text-neutral-500">{category.description}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-neutral-600">
+        <p className="mt-0.5 truncate text-xs text-[var(--nr-muted)]">{category.description}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-[var(--nr-secondary)]">
           <span>~{formatDuration(category.duration_min)} est. trip</span>
           {category.online_drivers_count > 0 ? (
             <>
@@ -71,10 +71,10 @@ export function RideCategoryCard({
       </div>
 
       <div className="shrink-0 text-right">
-        <p className="text-base font-bold text-neutral-950">
+        <p className="text-base font-bold text-[var(--nr-text)]">
           {formatCurrency(category.estimated_fare, category.currency)}
         </p>
-        <p className="text-[10px] text-neutral-400">Est. fare</p>
+        <p className="text-[10px] text-[var(--nr-muted)]">Est. fare</p>
       </div>
     </button>
   )
