@@ -239,8 +239,8 @@ export function DriverEarningsPage() {
           )}
 
           <p className="text-xs text-[#85858b]">
-            All amounts represent simulated gross fares calculated for this prototype. No platform
-            fees, taxes, commissions, or payouts are applied.
+            All amounts represent estimated gross fares calculated for completed rides in this
+            prototype. No platform fees, taxes, commissions, or payouts are applied.
           </p>
         </section>
       )}

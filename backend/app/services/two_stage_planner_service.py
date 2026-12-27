@@ -6,6 +6,11 @@ from ..data.demand_zones import DEMAND_METADATA, INTERMEDIATE_DEMAND_ZONES
 from ..extensions import get_store
 from ..models.constants import ACTIVE_STATUSES, RIDE_CATEGORIES
 from ..utils.errors import APIError
+from .dispatch_service import (
+    evaluate_driver_gps,
+    get_busy_driver_ids,
+    get_dispatch_radius_km,
+)
 from .fare_service import estimate_category_fare, haversine_km
 from .location_service import get_route
 from .service_area import validate_trip_service_area
@@ -14,25 +19,27 @@ from .service_area import validate_trip_service_area
 MAX_DETOUR_RATIO = 1.45          # (leg1 + leg2) must be <= 1.45 * direct distance
 MIN_LEG1_DISTANCE_KM = 1.2       # Avoid trivial first-leg splits
 MIN_LEG2_DISTANCE_KM = 1.0       # Avoid trivial second-leg splits
-MAX_STAGE2_DRIVER_RADIUS_KM = 18.0
+MAX_STAGE2_DRIVER_RADIUS_KM = 10.0
 REMOTE_SUPPLY_CHECK_RADIUS_KM = 10.0
 TRANSFER_WAIT_MIN = float(DEMAND_METADATA["transfer_buffer_min"])
 
 
 def _get_free_online_drivers(category: str) -> List[Dict[str, Any]]:
-    """Return actual online, currently unassigned drivers matching vehicle category."""
+    """Return actual online, free, fresh verified-GPS drivers matching vehicle category."""
     store = get_store()
     online = store.drivers.find_many({"is_online": True, "vehicle_type": category})
     if not online:
         return []
-    active_bookings = store.bookings.find_many({"status": {"$in": list(ACTIVE_STATUSES)}})
-    busy_ids = {
-        b["assigned_driver_id"]
-        for b in active_bookings
-        if b.get("assigned_driver_id")
-        and b.get("status") in ("assigned", "accepted", "in_progress")
-    }
-    return [d for d in online if d["_id"] not in busy_ids]
+    busy_ids = get_busy_driver_ids(store)
+    eligible: List[Dict[str, Any]] = []
+    for d in online:
+        if d["_id"] in busy_ids:
+            continue
+        gps_ok, _ = evaluate_driver_gps(d)
+        if not gps_ok:
+            continue
+        eligible.append(d)
+    return eligible
 
 
 def count_drivers_near(
@@ -66,8 +73,9 @@ def find_distinct_driver_pair(
     """
     excluded = set(excluded_ids or [])
     free_drivers = [d for d in _get_free_online_drivers(category) if d["_id"] not in excluded]
-    s1_pool = count_drivers_near(free_drivers, pickup_lat, pickup_lng, 25.0)
-    s2_pool = count_drivers_near(free_drivers, hub_lat, hub_lng, MAX_STAGE2_DRIVER_RADIUS_KM)
+    radius_km = get_dispatch_radius_km()
+    s1_pool = count_drivers_near(free_drivers, pickup_lat, pickup_lng, radius_km)
+    s2_pool = count_drivers_near(free_drivers, hub_lat, hub_lng, radius_km)
 
     if not s1_pool or not s2_pool:
         return (s1_pool[0] if s1_pool else None, s2_pool[0] if s2_pool else None, len(s1_pool), len(s2_pool))

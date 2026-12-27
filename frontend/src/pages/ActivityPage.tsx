@@ -11,14 +11,17 @@ import {
   MapPin,
   RotateCcw,
   Split,
+  Star,
   TrainFront,
 } from 'lucide-react'
 import { usePassengerActiveRide } from '../context/PassengerActiveRideContext'
 import { useToast } from '../context/ToastContext'
+import { reviewApi } from '../services/aiApi'
 import { metroApi } from '../services/metroApi'
 import { passengerApi, rideApi } from '../services/rideApi'
 import { twoStageApi } from '../services/twoStageApi'
 import type { Booking, LocationPoint, RideCategoryId } from '../types'
+import type { EligibleReviewRide, RideReview } from '../types/ai'
 import type { Journey } from '../types/metro'
 import type { TwoStageJourney } from '../types/twoStage'
 import {
@@ -32,6 +35,7 @@ import { Badge, StatusBadge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
 import { EmptyState, Modal, StatusBanner } from '../components/common/Feedback'
 import { PassengerAppShell } from '../components/layout/PassengerAppShell'
+import { PostRideReviewModal } from '../components/reviews/PostRideReviewModal'
 
 type FilterKey = 'all' | 'active' | 'completed' | 'cancelled'
 
@@ -134,18 +138,24 @@ export function ActivityPage() {
   const [selected, setSelected] = useState<ActivityItem | null>(null)
   const [cancelTarget, setCancelTarget] = useState<ActivityItem | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [reviewsByBooking, setReviewsByBooking] = useState<Record<string, RideReview>>({})
+  const [reviewTarget, setReviewTarget] = useState<EligibleReviewRide | null>(null)
   const cancellingRef = useRef(false)
 
   const loadActivity = useCallback(async () => {
     try {
-      const [r, m, t] = await Promise.all([
+      const [r, m, t, revRes] = await Promise.all([
         passengerApi.rides(),
         metroApi.listJourneys().catch(() => ({ active_journey: null, journeys: [] })),
         twoStageApi.listJourneys().catch(() => ({ active_journey: null, journeys: [] })),
+        reviewApi.list().catch(() => ({ reviews: [] })),
       ])
       setDirectRides(r.rides)
       setMetroJourneys(m.journeys || [])
       setTwoStageJourneys(t.journeys || [])
+      const map: Record<string, RideReview> = {}
+      for (const rv of revRes.reviews || []) map[rv.booking_id] = rv
+      setReviewsByBooking(map)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load activity')
@@ -460,6 +470,58 @@ export function ActivityPage() {
                           {item.kind === 'direct' ? 'Cancel ride' : 'Cancel journey'}
                         </button>
                       )}
+                      {item.statusGroup === 'completed' && (
+                        reviewsByBooking[item.id] ? (
+                          <span className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#e5a93b]/30 bg-[#e5a93b]/10 px-2.5 text-xs font-medium text-[#e5a93b]">
+                            <Star className="h-3.5 w-3.5 fill-[#e5a93b]" strokeWidth={1.5} />
+                            Rated {reviewsByBooking[item.id].rating}/5
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReviewTarget(
+                                item.kind === 'direct'
+                                  ? {
+                                      booking_id: item.raw.id,
+                                      booking_code: item.raw.booking_code,
+                                      trip_type: item.raw.trip_type,
+                                      category: item.raw.category,
+                                      pickup_address: item.raw.pickup.address,
+                                      destination_address: item.raw.destination.address,
+                                      fare_final: item.raw.fare_final ?? item.raw.fare_estimated,
+                                      currency: item.raw.currency,
+                                      completed_at: item.raw.completed_at || item.raw.updated_at,
+                                      driver_name: item.raw.driver?.name || null,
+                                      vehicle_model: item.raw.driver?.vehicle_model || null,
+                                      vehicle_plate: item.raw.driver?.vehicle_plate || null,
+                                    }
+                                  : {
+                                      booking_id: item.raw.id,
+                                      booking_code: item.raw.journey_code,
+                                      trip_type:
+                                        item.kind === 'two_stage'
+                                          ? 'two_stage_remote'
+                                          : 'metro_assisted',
+                                      category: item.raw.road_category,
+                                      pickup_address: item.pickup.address,
+                                      destination_address: item.destination.address,
+                                      fare_final: item.fare,
+                                      currency: 'INR',
+                                      completed_at: item.raw.completed_at || item.raw.updated_at,
+                                      driver_name: null,
+                                      vehicle_model: null,
+                                      vehicle_plate: null,
+                                    }
+                              )
+                            }
+                            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#e5a93b]/35 bg-[#e5a93b]/10 px-3 text-xs font-medium text-[#e5a93b] transition-colors hover:bg-[#e5a93b]/20"
+                          >
+                            <Star className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            {item.kind === 'direct' ? 'Rate ride' : 'Rate journey'}
+                          </button>
+                        )
+                      )}
                       <button
                         type="button"
                         onClick={() => setSelected(item)}
@@ -662,6 +724,18 @@ export function ActivityPage() {
           </div>
         </div>
       </Modal>
+      <PostRideReviewModal
+        open={Boolean(reviewTarget)}
+        ride={reviewTarget}
+        source="activity"
+        onClose={() => setReviewTarget(null)}
+        onSkip={() => setReviewTarget(null)}
+        onSubmitted={(rev) => {
+          setReviewsByBooking((prev) => ({ ...prev, [rev.booking_id]: rev }))
+          setReviewTarget(null)
+          showToast('Review saved. Thank you!', 'success')
+        }}
+      />
     </PassengerAppShell>
   )
 }

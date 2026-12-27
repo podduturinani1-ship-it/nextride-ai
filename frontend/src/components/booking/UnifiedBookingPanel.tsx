@@ -886,13 +886,15 @@ export function UnifiedBookingPanel({
                     </div>
                     <p className="mt-0.5 truncate text-xs text-[#85858b]">{cat.description}</p>
                     <p className="mt-0.5 font-mono text-xs text-[#a1a1a6] tabular-nums">
-                      {cat.eta_min}–{cat.eta_max} min pickup
+                      {cat.online_drivers_count > 0
+                        ? `${cat.online_drivers_count} nearby`
+                        : 'No drivers nearby'}
                       {selectedMode === 'direct'
-                        ? ` · ${formatDuration(cat.duration_min)} trip`
+                        ? ` · ~${formatDuration(cat.duration_min)} est.`
                         : selectedMode === 'metro' && selected && metroRes?.metro_plan
-                          ? ` · ~${formatDuration(metroRes.metro_plan.total_time_min)} total`
+                          ? ` · ~${formatDuration(metroRes.metro_plan.total_time_min)} est.`
                           : selectedMode === 'two_stage' && selected && twoStageRes?.two_stage_plan
-                            ? ` · ~${formatDuration(twoStageRes.two_stage_plan.combined_time_min)} total`
+                            ? ` · ~${formatDuration(twoStageRes.two_stage_plan.combined_time_min)} est.`
                             : ''}
                     </p>
                   </div>

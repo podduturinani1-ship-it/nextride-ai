@@ -109,7 +109,7 @@ def register_user(data: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
         "vehicle_plate": vehicle_plate[:20],
         "is_online": False,
         "current_location": None,
-        "rating": 4.9,
+        "rating": None,
         "total_trips": 0,
         "total_earnings": 0.0,
         "created_at": utc_now_iso(),

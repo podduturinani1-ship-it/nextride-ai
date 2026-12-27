@@ -53,22 +53,18 @@ export function RideCategoryCard({
         </div>
         <p className="mt-0.5 truncate text-xs text-neutral-500">{category.description}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-neutral-600">
-          <span>
-            {category.eta_min}-{category.eta_max} min pickup
-          </span>
-          <span className="text-neutral-300">•</span>
-          <span>{formatDuration(category.duration_min)} trip</span>
+          <span>~{formatDuration(category.duration_min)} est. trip</span>
           {category.online_drivers_count > 0 ? (
             <>
               <span className="text-neutral-300">•</span>
               <span className="text-emerald-700">
-                {category.online_drivers_count} online
+                {category.online_drivers_count} nearby
               </span>
             </>
           ) : (
             <>
               <span className="text-neutral-300">•</span>
-              <span className="text-amber-700">No drivers online</span>
+              <span className="text-amber-700">No drivers nearby</span>
             </>
           )}
         </div>

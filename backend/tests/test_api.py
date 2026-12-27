@@ -75,9 +75,24 @@ class NextRideAPITestCase(unittest.TestCase):
         )
         self.assertEqual(forbidden.status_code, 403)
 
+    def _bring_online_with_gps(self, token, lat=17.4239, lng=78.4738, label="Somajiguda, Hyderabad"):
+        r1 = self.client.put(
+            "/api/drivers/location",
+            json={"lat": lat, "lng": lng, "label": label, "source": "gps", "accuracy_m": 10.0},
+            headers=self._auth_header(token),
+        )
+        self.assertEqual(r1.status_code, 200, r1.get_json())
+        r2 = self.client.put(
+            "/api/drivers/availability",
+            json={"is_online": True},
+            headers=self._auth_header(token),
+        )
+        self.assertEqual(r2.status_code, 200, r2.get_json())
+
     def test_full_passenger_and_driver_ride_workflow(self):
         p_token, _ = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         d_token, _ = self._login("driver@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_with_gps(d_token, 17.4239, 78.4738)
 
         pickup = {"address": "Banjara Hills, Hyderabad", "lat": 17.4126, "lng": 78.4482}
         dest = {"address": "HITEC City, Hyderabad", "lat": 17.4488, "lng": 78.3827}
@@ -91,7 +106,7 @@ class NextRideAPITestCase(unittest.TestCase):
         self.assertEqual(len(cats), 4)
         self.assertTrue(est.get_json()["fare_is_simulated"])
 
-        # 2. Passenger books economy ride
+        # 2. Passenger books economy ride -> stays 'requested' until a driver explicitly accepts
         book = self.client.post(
             "/api/rides",
             json={"pickup": pickup, "destination": dest, "category": "economy"},
@@ -100,14 +115,10 @@ class NextRideAPITestCase(unittest.TestCase):
         self.assertEqual(book.status_code, 201, book.get_json())
         booking = book.get_json()["booking"]
         booking_id = booking["id"]
-        self.assertEqual(booking["status"], "assigned")
-        # Privacy check: driver email & earnings NOT exposed to passenger
-        self.assertIsNotNone(booking["driver"])
-        self.assertNotIn("email", booking["driver"])
-        self.assertNotIn("total_earnings", booking["driver"])
-        self.assertIsNone(booking["driver"]["phone_masked"])
+        self.assertEqual(booking["status"], "requested")
+        self.assertIsNone(booking["driver"])
 
-        # 3. Driver sees incoming request
+        # 3. Eligible driver within 10 km sees incoming request
         reqs = self.client.get(
             "/api/drivers/requests", headers=self._auth_header(d_token)
         )
@@ -119,20 +130,24 @@ class NextRideAPITestCase(unittest.TestCase):
         self.assertNotIn("email", match["passenger"])
         self.assertNotIn("saved_locations", match["passenger"])
 
-        # 4. Driver accepts ride
+        # 4. Driver explicitly accepts ride
         acc = self.client.post(
             f"/api/rides/{booking_id}/accept", headers=self._auth_header(d_token)
         )
         self.assertEqual(acc.status_code, 200, acc.get_json())
         self.assertEqual(acc.get_json()["booking"]["status"], "accepted")
 
-        # 5. Passenger sees accepted status and masked phone
+        # 5. Passenger sees accepted status, real driver info (no email/earnings), and masked phone
         p_check = self.client.get(
             f"/api/rides/{booking_id}", headers=self._auth_header(p_token)
         )
         self.assertEqual(p_check.status_code, 200)
-        self.assertEqual(p_check.get_json()["booking"]["status"], "accepted")
-        self.assertIsNotNone(p_check.get_json()["booking"]["driver"]["phone_masked"])
+        p_bk = p_check.get_json()["booking"]
+        self.assertEqual(p_bk["status"], "accepted")
+        self.assertIsNotNone(p_bk["driver"])
+        self.assertNotIn("email", p_bk["driver"])
+        self.assertNotIn("total_earnings", p_bk["driver"])
+        self.assertIsNotNone(p_bk["driver"]["phone_masked"])
 
         # 6. Driver cannot complete before starting (state machine guard)
         bad_complete = self.client.post(
@@ -229,6 +244,7 @@ class NextRideAPITestCase(unittest.TestCase):
     def test_cancelled_booking_cannot_be_accepted_started_or_completed(self):
         p_token, _ = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         d_token, _ = self._login("driver@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_with_gps(d_token, 17.4239, 78.4738)
 
         bk = self.client.post(
             "/api/rides",
@@ -248,18 +264,19 @@ class NextRideAPITestCase(unittest.TestCase):
             headers=self._auth_header(p_token),
         )
 
-        # Cancelled booking cannot transition to accepted, in_progress, or completed
+        # Cancelled unassigned booking cannot transition to accepted, in_progress, or completed
         for action in ("accept", "start", "complete"):
             res = self.client.post(
                 f"/api/rides/{bid}/{action}", headers=self._auth_header(d_token)
             )
-            self.assertEqual(res.status_code, 409, f"Expected 409 for {action}, got {res.status_code}")
+            self.assertIn(res.status_code, (403, 409), f"Expected 403/409 for {action}, got {res.status_code}")
 
     def test_two_drivers_cannot_accept_same_booking_and_decline_reassigns(self):
         p_token, _ = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         d1_token, _ = self._login("driver@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_with_gps(d1_token, 17.4239, 78.4738)
 
-        # Register a second economy driver and bring online
+        # Register a second economy driver and bring online with verified GPS
         reg_d2 = self.client.post(
             "/api/auth/register",
             json={
@@ -275,31 +292,7 @@ class NextRideAPITestCase(unittest.TestCase):
         )
         self.assertEqual(reg_d2.status_code, 201)
         d2_token = reg_d2.get_json()["token"]
-        self.client.put(
-            "/api/drivers/location",
-            json={
-                "lat": 17.4200,
-                "lng": 78.4450,
-                "label": "Panjagutta, Hyderabad",
-                "source": "gps",
-                "accuracy_m": 12.0,
-            },
-            headers=self._auth_header(d2_token),
-        )
-        self.client.put(
-            "/api/drivers/availability",
-            json={"is_online": True},
-            headers=self._auth_header(d2_token),
-        )
-
-        # Put all Hyderabad economy drivers except d1 and d2 offline for deterministic reassign
-        for email in ("hyd-firstmile@nextride.demo", "hyd-lastmile@nextride.demo", "ts-stage2@nextride.demo"):
-            tok, _ = self._login(email, "DemoDriver123", "driver")
-            self.client.put(
-                "/api/drivers/availability",
-                json={"is_online": False},
-                headers=self._auth_header(tok),
-            )
+        self._bring_online_with_gps(d2_token, 17.4200, 78.4450, label="Panjagutta, Hyderabad")
 
         bk = self.client.post(
             "/api/rides",
@@ -312,25 +305,23 @@ class NextRideAPITestCase(unittest.TestCase):
         )
         self.assertEqual(bk.status_code, 201)
         bid = bk.get_json()["booking"]["id"]
-        assigned_driver_id = bk.get_json()["booking"]["driver"]["id"]
+        self.assertEqual(bk.get_json()["booking"]["status"], "requested")
 
-        if assigned_driver_id == "drv_demo_economy":
-            first_token, second_token = d1_token, d2_token
-        else:
-            first_token, second_token = d2_token, d1_token
-
-        # Non-assigned driver cannot accept the same booking
-        hijack = self.client.post(
-            f"/api/rides/{bid}/accept", headers=self._auth_header(second_token)
-        )
-        self.assertEqual(hijack.status_code, 403)
-
-        # First driver declines -> booking should reassign to second driver
+        # First driver declines -> booking stays 'requested' for second driver
         decline = self.client.post(
-            f"/api/rides/{bid}/reject", headers=self._auth_header(first_token)
+            f"/api/rides/{bid}/reject", headers=self._auth_header(d1_token)
         )
         self.assertEqual(decline.status_code, 200)
-        self.assertTrue(decline.get_json()["reassigned"])
+        self.assertEqual(decline.get_json()["status"], "requested")
+        self.assertFalse(decline.get_json()["reassigned"])
+
+        # Declining driver no longer sees the request; second driver still sees it
+        r1 = self.client.get("/api/drivers/requests", headers=self._auth_header(d1_token))
+        self.assertEqual(r1.get_json()["incoming_requests"], [])
+        r2 = self.client.get("/api/drivers/requests", headers=self._auth_header(d2_token))
+        self.assertEqual([x["id"] for x in r2.get_json()["incoming_requests"]], [bid])
+
+        first_token, second_token = d1_token, d2_token
 
         # Now second driver can accept, start, and complete
         self.assertEqual(
@@ -338,6 +329,13 @@ class NextRideAPITestCase(unittest.TestCase):
                 f"/api/rides/{bid}/accept", headers=self._auth_header(second_token)
             ).status_code,
             200,
+        )
+        # First driver cannot accept the already-accepted booking
+        self.assertEqual(
+            self.client.post(
+                f"/api/rides/{bid}/accept", headers=self._auth_header(first_token)
+            ).status_code,
+            409,
         )
         # Double accept rejected
         self.assertEqual(

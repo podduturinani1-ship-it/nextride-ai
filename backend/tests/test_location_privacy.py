@@ -178,6 +178,11 @@ class LocationPrivacyTestCase(unittest.TestCase):
             json={"lat": 17.4220, "lng": 78.4490, "label": "Ameerpet", "source": "gps", "accuracy_m": 9.0},
             headers=self._hdr(d_tok),
         )
+        self.client.put(
+            "/api/drivers/availability",
+            json={"is_online": True},
+            headers=self._hdr(d_tok),
+        )
 
         bk = self.client.post(
             "/api/rides",
@@ -190,15 +195,7 @@ class LocationPrivacyTestCase(unittest.TestCase):
         )
         self.assertEqual(bk.status_code, 201)
         bid = bk.get_json()["booking"]["id"]
-
-        assigned_id = bk.get_json()["booking"]["driver"]["id"]
-        if assigned_id != "drv_demo_auto":
-            d_tok = self._login("hyd-auto@nextride.demo", "DemoDriver123", "driver")
-            self.client.put(
-                "/api/drivers/location",
-                json={"lat": 17.4220, "lng": 78.4490, "label": "Ameerpet", "source": "gps"},
-                headers=self._hdr(d_tok),
-            )
+        self.assertIsNone(bk.get_json()["booking"]["driver"])
 
         self.assertEqual(
             self.client.get(f"/api/rides/{bid}", headers=self._hdr(p2_tok)).status_code,
@@ -220,6 +217,17 @@ class LocationPrivacyTestCase(unittest.TestCase):
 
     def test_cancelled_ride_stops_driver_location_sharing(self):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
+        d_tok = self._login("bike@nextride.demo", "DemoDriver123", "driver")
+        self.client.put(
+            "/api/drivers/location",
+            json={"lat": 17.4150, "lng": 78.4490, "label": "Banjara Hills", "source": "gps"},
+            headers=self._hdr(d_tok),
+        )
+        self.client.put(
+            "/api/drivers/availability",
+            json={"is_online": True},
+            headers=self._hdr(d_tok),
+        )
         bk = self.client.post(
             "/api/rides",
             json={
@@ -230,7 +238,12 @@ class LocationPrivacyTestCase(unittest.TestCase):
             headers=self._hdr(p_tok),
         )
         bid = bk.get_json()["booking"]["id"]
-        self.assertIsNotNone(bk.get_json()["booking"]["driver"]["current_location"])
+        self.assertEqual(
+            self.client.post(f"/api/rides/{bid}/accept", headers=self._hdr(d_tok)).status_code,
+            200,
+        )
+        accepted = self.client.get(f"/api/rides/{bid}", headers=self._hdr(p_tok)).get_json()["booking"]
+        self.assertIsNotNone(accepted["driver"]["current_location"])
 
         cancelled = self.client.post(
             f"/api/rides/{bid}/cancel",

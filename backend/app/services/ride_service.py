@@ -22,7 +22,12 @@ from ..models.schemas import sanitize_booking, utc_now_iso
 from ..repositories.store import DuplicateRecordError
 from ..utils.errors import APIError
 from ..utils.validators import validate_location_obj
-from .dispatch_service import find_candidate_driver
+from .dispatch_service import (
+    check_driver_eligibility,
+    evaluate_driver_gps,
+    get_busy_driver_ids,
+    get_dispatch_radius_km,
+)
 from .fare_service import estimate_category_fare, haversine_km
 from .location_service import get_route
 from .service_area import validate_trip_service_area
@@ -128,9 +133,12 @@ def create_booking(
         "fare_estimated": estimate["estimated_fare"],
         "fare_final": None,
         "currency": "INR",
-        "assignment_mode": "simulated_local_pool",
+        "assignment_mode": "real_gps_dispatch",
         "status_history": [
-            _append_history_entry(STATUS_REQUESTED, "Booking confirmed by passenger.")
+            _append_history_entry(
+                STATUS_REQUESTED,
+                "Ride requested. Waiting for a nearby driver to accept.",
+            )
         ],
         "segments": [],  # Reserved for future metro / two-stage trips
         "created_at": now,
@@ -140,29 +148,29 @@ def create_booking(
         "cancel_reason": None,
     }
 
-    # Try immediate simulated assignment to an online matching driver (or explicit distinct forced driver)
+    # Standard and Metro rides ALWAYS stay 'requested' until an eligible real-GPS driver explicitly accepts.
+    # Forced driver IDs are permitted ONLY for Two-Stage planner pairs that already verified online fresh GPS drivers
+    # and still start in 'assigned' (never auto-accepted).
     if forced_driver_id:
         candidate = store.drivers.find_one({"_id": forced_driver_id, "is_online": True})
         if candidate:
-            busy = store.bookings.find_one(
-                {
-                    "assigned_driver_id": forced_driver_id,
-                    "status": {"$in": [STATUS_ASSIGNED, STATUS_ACCEPTED, STATUS_IN_PROGRESS]},
-                }
+            busy_ids = get_busy_driver_ids(store)
+            ok, _, _ = check_driver_eligibility(
+                candidate,
+                pickup["lat"],
+                pickup["lng"],
+                category=category,
+                busy_driver_ids=busy_ids,
             )
-            if busy:
-                candidate = None
-    else:
-        candidate = find_candidate_driver(category, pickup["lat"], pickup["lng"])
-    if candidate:
-        booking_doc["assigned_driver_id"] = candidate["_id"]
-        booking_doc["status"] = STATUS_ASSIGNED
-        booking_doc["status_history"].append(
-            _append_history_entry(
-                STATUS_ASSIGNED,
-                f"Assigned to available {category} driver (simulated matching).",
-            )
-        )
+            if ok:
+                booking_doc["assigned_driver_id"] = candidate["_id"]
+                booking_doc["status"] = STATUS_ASSIGNED
+                booking_doc["status_history"].append(
+                    _append_history_entry(
+                        STATUS_ASSIGNED,
+                        f"Sent request to eligible nearby {category} driver (awaiting acceptance).",
+                    )
+                )
 
     for attempt in range(5):
         try:
@@ -176,48 +184,13 @@ def create_booking(
 
 
 def try_assign_pending_bookings_for_driver(driver_id: str) -> None:
-    """When a driver comes online, assign an unmatched requested ride of their vehicle type."""
-    store = get_store()
-    driver = store.drivers.find_one({"_id": driver_id})
-    if not driver or not driver.get("is_online"):
-        return
-
-    # Skip if driver already has an active assignment/trip
-    busy = store.bookings.find_one(
-        {
-            "assigned_driver_id": driver_id,
-            "status": {"$in": [STATUS_ASSIGNED, STATUS_ACCEPTED, STATUS_IN_PROGRESS]},
-        }
-    )
-    if busy:
-        return
-
-    pending = store.bookings.find_many(
-        {"status": STATUS_REQUESTED, "category": driver["vehicle_type"]},
-        sort_key="created_at",
-        descending=False,
-        limit=10,
-    )
-    for b in pending:
-        if driver_id in b.get("rejected_driver_ids", []):
-            continue
-        store.bookings.update_one(
-            {"_id": b["_id"], "status": STATUS_REQUESTED},
-            {
-                "$set": {
-                    "assigned_driver_id": driver_id,
-                    "status": STATUS_ASSIGNED,
-                    "updated_at": utc_now_iso(),
-                },
-                "$push": {
-                    "status_history": _append_history_entry(
-                        STATUS_ASSIGNED,
-                        f"Assigned to available {driver['vehicle_type']} driver (simulated matching).",
-                    )
-                },
-            },
-        )
-        break
+    """
+    Deprecated no-op kept for backward compatibility.
+    Bookings are never auto-assigned without explicit driver acceptance;
+    eligible online fresh-GPS drivers see open 'requested' bookings within 10 km
+    via GET /api/drivers/requests and accept explicitly.
+    """
+    return None
 
 
 def get_booking_for_user(booking_id: str, user_id: str, role: str) -> Dict[str, Any]:
@@ -250,23 +223,91 @@ def get_passenger_active_ride(passenger_id: str) -> Optional[Dict[str, Any]]:
 
 def get_driver_requests_and_active(driver_id: str) -> Dict[str, Any]:
     store = get_store()
-    # Try picking up a waiting ride if this driver is online and free
-    try_assign_pending_bookings_for_driver(driver_id)
-
-    assigned = store.bookings.find_many(
-        {"assigned_driver_id": driver_id, "status": STATUS_ASSIGNED},
-        sort_key="created_at",
-        descending=False,
-    )
+    driver = store.drivers.find_one({"_id": driver_id})
     active = store.bookings.find_one(
         {
             "assigned_driver_id": driver_id,
             "status": {"$in": [STATUS_ACCEPTED, STATUS_IN_PROGRESS]},
         }
     )
+    # Never surface incoming requests while a driver is already serving an active trip
+    if active:
+        return {
+            "incoming_requests": [],
+            "active_ride": _hydrate_booking(active, "driver"),
+        }
+
+    # Include any explicit pre-assigned requests (e.g. Two-Stage legs)
+    assigned = store.bookings.find_many(
+        {"assigned_driver_id": driver_id, "status": STATUS_ASSIGNED},
+        sort_key="created_at",
+        descending=False,
+    )
+    incoming_docs: List[tuple[Dict[str, Any], Optional[float]]] = []
+    seen_ids = set()
+
+    if driver and driver.get("is_online"):
+        gps_ok, _ = evaluate_driver_gps(driver)
+        if gps_ok:
+            for b in assigned:
+                ok, _, dist_km = check_driver_eligibility(
+                    driver,
+                    b["pickup"]["lat"],
+                    b["pickup"]["lng"],
+                    category=b["category"],
+                )
+                if ok:
+                    incoming_docs.append((b, dist_km))
+                    seen_ids.add(b["_id"])
+
+            # Broadcast open 'requested' bookings ONLY to eligible online fresh-GPS drivers within 10 km
+            open_requests = store.bookings.find_many(
+                {"status": STATUS_REQUESTED, "category": driver["vehicle_type"]},
+                sort_key="created_at",
+                descending=False,
+                limit=50,
+            )
+            radius_km = get_dispatch_radius_km()
+            for b in open_requests:
+                if b["_id"] in seen_ids:
+                    continue
+                if driver_id in b.get("rejected_driver_ids", []):
+                    continue
+                if b.get("assigned_driver_id") not in (None, ""):
+                    continue
+                # Prevent one driver from seeing both legs of a Two-Stage journey
+                if b.get("trip_type") in ("two_stage_leg_1", "two_stage_leg_2") and b.get("journey_id"):
+                    j = store.journeys.find_one({"_id": b["journey_id"]})
+                    if j:
+                        other_key = (
+                            "stage_2_booking_id"
+                            if b["trip_type"] == "two_stage_leg_1"
+                            else "stage_1_booking_id"
+                        )
+                        other_b = store.bookings.find_one({"_id": j.get(other_key)})
+                        if other_b and other_b.get("assigned_driver_id") == driver_id:
+                            continue
+                ok, _, dist_km = check_driver_eligibility(
+                    driver,
+                    b["pickup"]["lat"],
+                    b["pickup"]["lng"],
+                    category=b["category"],
+                    radius_km=radius_km,
+                )
+                if ok:
+                    incoming_docs.append((b, dist_km))
+                    seen_ids.add(b["_id"])
+
+    incoming_payload: List[Dict[str, Any]] = []
+    for b, dist_km in incoming_docs:
+        item = _hydrate_booking(b, "driver")
+        if dist_km is not None:
+            item["pickup_distance_km"] = dist_km
+        incoming_payload.append(item)
+
     return {
-        "incoming_requests": [_hydrate_booking(d, "driver") for d in assigned],
-        "active_ride": _hydrate_booking(active, "driver") if active else None,
+        "incoming_requests": incoming_payload,
+        "active_ride": None,
     }
 
 
@@ -289,9 +330,15 @@ def driver_accept_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
     booking = store.bookings.find_one({"_id": booking_id})
     if not booking:
         raise APIError("Booking not found.", 404, "BOOKING_NOT_FOUND")
-    if booking.get("assigned_driver_id") != driver_id:
+    driver = store.drivers.find_one({"_id": driver_id})
+    if not driver:
+        raise APIError("Driver account not found.", 404, "DRIVER_NOT_FOUND")
+
+    status = booking["status"]
+    if status == STATUS_ASSIGNED and booking.get("assigned_driver_id") != driver_id:
         raise APIError("This request is not assigned to you.", 403, "FORBIDDEN")
-    _assert_transition(booking["status"], STATUS_ACCEPTED)
+    if status not in (STATUS_REQUESTED, STATUS_ASSIGNED):
+        _assert_transition(status, STATUS_ACCEPTED)
 
     # Prevent a driver from accepting a second simultaneous active trip
     existing_trip = store.bookings.find_one(
@@ -308,13 +355,74 @@ def driver_accept_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
             "DRIVER_BUSY",
         )
 
+    # Server-side revalidation: online, matching category, fresh verified GPS, and <= 10 km radius
+    if driver_id in booking.get("rejected_driver_ids", []):
+        raise APIError("You already declined this ride request.", 409, "REQUEST_DECLINED")
+
+    ok, reason, _ = check_driver_eligibility(
+        driver,
+        booking["pickup"]["lat"],
+        booking["pickup"]["lng"],
+        category=booking["category"],
+    )
+    if not ok:
+        if reason == "DRIVER_OFFLINE":
+            raise APIError("Go online before accepting ride requests.", 409, "DRIVER_OFFLINE")
+        if reason == "VEHICLE_MISMATCH":
+            raise APIError("Your vehicle category does not match this request.", 403, "VEHICLE_MISMATCH")
+        if reason == "GPS_STALE":
+            raise APIError(
+                "Your device GPS location is stale. Refresh location before accepting a ride.",
+                409,
+                "GPS_STALE",
+            )
+        if reason in ("GPS_MISSING", "GPS_NOT_VERIFIED"):
+            raise APIError(
+                "A verified active device GPS location is required to accept a ride.",
+                409,
+                "GPS_REQUIRED",
+            )
+        if reason == "OUT_OF_DISPATCH_RADIUS":
+            raise APIError(
+                f"You are outside the {get_dispatch_radius_km():g} km pickup radius for this request.",
+                409,
+                "OUT_OF_DISPATCH_RADIUS",
+            )
+        raise APIError("Driver is not eligible for this ride request.", 409, reason)
+
+    # Two-Stage opposite-leg distinctness check
+    if booking.get("trip_type") in ("two_stage_leg_1", "two_stage_leg_2") and booking.get("journey_id"):
+        j = store.journeys.find_one({"_id": booking["journey_id"]})
+        if j:
+            other_key = (
+                "stage_2_booking_id"
+                if booking["trip_type"] == "two_stage_leg_1"
+                else "stage_1_booking_id"
+            )
+            other_b = store.bookings.find_one({"_id": j.get(other_key)})
+            if other_b and other_b.get("assigned_driver_id") == driver_id:
+                raise APIError(
+                    "The same driver cannot accept both legs of a Two-Stage journey.",
+                    409,
+                    "DUPLICATE_TWO_STAGE_DRIVER",
+                )
+
     now = utc_now_iso()
-    # Atomic conditional update prevents race conditions (e.g. concurrent cancel or dual accept)
+    # Atomic conditional update prevents dual-accept race conditions & concurrent cancels
+    match_query = (
+        {"_id": booking_id, "status": STATUS_REQUESTED, "assigned_driver_id": None}
+        if status == STATUS_REQUESTED
+        else {"_id": booking_id, "status": STATUS_ASSIGNED, "assigned_driver_id": driver_id}
+    )
     try:
         updated = store.bookings.update_one(
-            {"_id": booking_id, "status": STATUS_ASSIGNED, "assigned_driver_id": driver_id},
+            match_query,
             {
-                "$set": {"status": STATUS_ACCEPTED, "updated_at": now},
+                "$set": {
+                    "assigned_driver_id": driver_id,
+                    "status": STATUS_ACCEPTED,
+                    "updated_at": now,
+                },
                 "$push": {
                     "status_history": _append_history_entry(
                         STATUS_ACCEPTED, "Driver accepted the ride and is heading to pickup."
@@ -330,7 +438,7 @@ def driver_accept_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
         )
     if not updated:
         raise APIError(
-            "This ride is no longer available to accept (it may have been cancelled or reassigned).",
+            "This ride is no longer available to accept (it may have been accepted by another driver or cancelled).",
             409,
             "INVALID_STATE_TRANSITION",
         )
@@ -342,43 +450,39 @@ def driver_reject_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
     booking = store.bookings.find_one({"_id": booking_id})
     if not booking:
         raise APIError("Booking not found.", 404, "BOOKING_NOT_FOUND")
+    driver = store.drivers.find_one({"_id": driver_id})
+    if not driver:
+        raise APIError("Driver account not found.", 404, "DRIVER_NOT_FOUND")
+
+    status = booking["status"]
+    now = utc_now_iso()
+
+    if status == STATUS_REQUESTED:
+        if booking.get("category") != driver.get("vehicle_type"):
+            raise APIError("This request is not available for your vehicle category.", 403, "FORBIDDEN")
+        rejected = list(set(booking.get("rejected_driver_ids", []) + [driver_id]))
+        updated = store.bookings.update_one(
+            {"_id": booking_id, "status": STATUS_REQUESTED},
+            {
+                "$set": {"rejected_driver_ids": rejected, "updated_at": now},
+            },
+        )
+        if not updated:
+            raise APIError(
+                "This ride request can no longer be declined.",
+                409,
+                "INVALID_STATE_TRANSITION",
+            )
+        return {"booking_id": booking_id, "status": updated["status"], "reassigned": False}
+
     if booking.get("assigned_driver_id") != driver_id:
         raise APIError("This request is not assigned to you.", 403, "FORBIDDEN")
-    _assert_transition(booking["status"], STATUS_REQUESTED)
+    _assert_transition(status, STATUS_REQUESTED)
 
     rejected = list(set(booking.get("rejected_driver_ids", []) + [driver_id]))
-    excluded_for_reassign = list(rejected)
-    # Never reassign the opposite leg's driver on a Two-Stage journey
-    if booking.get("trip_type") in ("two_stage_leg_1", "two_stage_leg_2") and booking.get("journey_id"):
-        j = store.journeys.find_one({"_id": booking["journey_id"]})
-        if j:
-            other_key = "stage_2_booking_id" if booking["trip_type"] == "two_stage_leg_1" else "stage_1_booking_id"
-            other_b = store.bookings.find_one({"_id": j.get(other_key)})
-            if other_b and other_b.get("assigned_driver_id"):
-                excluded_for_reassign.append(other_b["assigned_driver_id"])
-    next_driver = find_candidate_driver(
-        booking["category"],
-        booking["pickup"]["lat"],
-        booking["pickup"]["lng"],
-        excluded_driver_ids=excluded_for_reassign,
-    )
-    now = utc_now_iso()
-    if next_driver:
-        update = {
-            "$set": {
-                "assigned_driver_id": next_driver["_id"],
-                "rejected_driver_ids": rejected,
-                "status": STATUS_ASSIGNED,
-                "updated_at": now,
-            },
-            "$push": {
-                "status_history": _append_history_entry(
-                    STATUS_ASSIGNED, "Previous driver declined; reassigned to another driver."
-                )
-            },
-        }
-    else:
-        update = {
+    updated = store.bookings.update_one(
+        {"_id": booking_id, "status": STATUS_ASSIGNED, "assigned_driver_id": driver_id},
+        {
             "$set": {
                 "assigned_driver_id": None,
                 "rejected_driver_ids": rejected,
@@ -387,13 +491,10 @@ def driver_reject_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
             },
             "$push": {
                 "status_history": _append_history_entry(
-                    STATUS_REQUESTED, "Driver declined; waiting for another available driver."
+                    STATUS_REQUESTED, "Driver declined; waiting for a nearby driver."
                 )
             },
-        }
-    updated = store.bookings.update_one(
-        {"_id": booking_id, "status": STATUS_ASSIGNED, "assigned_driver_id": driver_id},
-        update,
+        },
     )
     if not updated:
         raise APIError(
@@ -401,7 +502,7 @@ def driver_reject_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
             409,
             "INVALID_STATE_TRANSITION",
         )
-    return {"booking_id": booking_id, "status": updated["status"], "reassigned": bool(next_driver)}
+    return {"booking_id": booking_id, "status": updated["status"], "reassigned": False}
 
 
 def driver_start_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:

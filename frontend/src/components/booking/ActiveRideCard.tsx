@@ -57,8 +57,8 @@ export function ActiveRideCard({
   const locFreshness = !isTerminal ? describeDriverLocation(booking.driver?.current_location) : null
 
   const liveNearbyCount = nearbyInfo?.counts.live_gps_available ?? 0
-  const simOnlineCount = nearbyInfo?.counts.simulated_online_count ?? 0
   const noDriversAvailable = booking.status === 'requested' && !booking.driver && liveNearbyCount === 0
+  const driverLocStatus = booking.driver?.location_status
 
   const handleConfirmCancel = () => {
     setConfirmCancelOpen(false)
@@ -68,11 +68,13 @@ export function ActiveRideCard({
   const heading = (() => {
     if (booking.status === 'requested') {
       return noDriversAvailable
-        ? 'No drivers available nearby right now'
+        ? 'Waiting for a nearby driver.'
         : 'Finding your driver'
     }
     if (booking.status === 'assigned') return 'Finding your driver'
-    if (booking.status === 'accepted') return 'Driver on the way'
+    if (booking.status === 'accepted') {
+      return driverLocStatus === 'live_gps' ? 'Driver on the way' : 'Driver accepted'
+    }
     if (booking.status === 'in_progress') return 'Heading to destination'
     if (booking.status === 'completed') return 'Ride completed'
     return 'Ride cancelled'
@@ -89,10 +91,10 @@ export function ActiveRideCard({
           {isSearching && (
             <p className="mt-1 text-xs text-[#a1a1a6]">
               {noDriversAvailable
-                ? 'Continuing to search for an available driver.'
+                ? 'No eligible drivers within 10 km right now. Continuing to search automatically.'
                 : booking.status === 'assigned'
-                  ? 'Driver assigned — waiting for confirmation.'
-                  : 'Searching for available drivers near your pickup location...'}
+                  ? 'Request sent — waiting for driver confirmation.'
+                  : 'Searching for available drivers within 10 km of your pickup...'}
             </p>
           )}
           {booking.status === 'accepted' && (
@@ -109,7 +111,7 @@ export function ActiveRideCard({
         </div>
       )}
 
-      {/* Nearby verified live GPS count & explicit real vs simulated notice */}
+      {/* Nearby verified live GPS count (real GPS drivers within 10 km only) */}
       {isSearching && (
         <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#141415] p-3.5 text-xs">
           <div className="flex items-center gap-2 text-[#ededed]">
@@ -120,16 +122,14 @@ export function ActiveRideCard({
             )}
             <span className="font-medium">
               {liveNearbyCount > 0
-                ? `${liveNearbyCount} live GPS ${formatCategoryLabel(booking.category).toLowerCase()} ${liveNearbyCount === 1 ? 'driver' : 'drivers'} nearby`
+                ? `${liveNearbyCount} live GPS ${formatCategoryLabel(booking.category).toLowerCase()} ${liveNearbyCount === 1 ? 'driver' : 'drivers'} within 10 km`
                 : booking.status === 'assigned'
                   ? 'Waiting for assigned driver to confirm'
-                  : 'Waiting for an available driver'}
+                  : 'Waiting for a nearby driver.'}
             </span>
           </div>
           <p className="mt-1.5 text-[#85858b]">
-            Only drivers sharing fresh, verified device GPS appear as vehicles on the map.
-            {simOnlineCount > 0 &&
-              ` Simulated demo matching pool (${simOnlineCount} online) is not shown as live vehicles.`}
+            Requests are sent only to online drivers sharing fresh device GPS within 10 km.
           </p>
         </div>
       )}
@@ -170,10 +170,12 @@ export function ActiveRideCard({
                 <p className="truncate text-sm font-medium text-[#ededed]">
                   {booking.driver.name}
                 </p>
-                <span className="inline-flex items-center gap-1 font-mono text-xs text-[#a1a1a6] tabular-nums">
-                  <Star className="h-3 w-3 fill-[#e5a93b] text-[#e5a93b]" strokeWidth={1.5} />
-                  {booking.driver.rating.toFixed(1)}
-                </span>
+                {typeof booking.driver.rating === 'number' && (
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-[#a1a1a6] tabular-nums">
+                    <Star className="h-3 w-3 fill-[#e5a93b] text-[#e5a93b]" strokeWidth={1.5} />
+                    {booking.driver.rating.toFixed(1)}
+                  </span>
+                )}
               </div>
               <p className="truncate text-xs text-[#a1a1a6]">
                 {formatCategoryLabel(booking.driver.vehicle_type)} · {booking.driver.vehicle_model} ·{' '}
@@ -182,28 +184,24 @@ export function ActiveRideCard({
               <p className="mt-0.5 text-xs text-[#85858b]">
                 {isTerminal ? (
                   'Driver location sharing stopped after ride ended'
-                ) : booking.driver.current_location && locFreshness ? (
+                ) : driverLocStatus === 'live_gps' && booking.driver.current_location && locFreshness ? (
                   <>
-                    <span
-                      className={
-                        locFreshness.isVerifiedGps ? 'text-[#4cc38a]' : 'text-[#e5a93b]'
-                      }
-                    >
-                      {locFreshness.sourceLabel}
-                    </span>
-                    {locFreshness.isStale && (
-                      <span className="text-[#e5a93b]"> · Stale</span>
-                    )}
+                    <span className="text-[#4cc38a]">Live GPS</span>
                     {' · '}
                     <span className="font-mono tabular-nums">{locFreshness.ageLabel}</span>
                     {booking.driver.current_location.label &&
                       ` · ${booking.driver.current_location.label}`}
                   </>
+                ) : driverLocStatus === 'stale' ? (
+                  <span className="text-[#e5a93b]">
+                    Driver location unavailable (last GPS fix is stale)
+                  </span>
                 ) : (
-                  'Live driver GPS unavailable'
+                  'Driver location unavailable'
                 )}
               </p>
               {!isTerminal &&
+                driverLocStatus === 'live_gps' &&
                 liveRoute &&
                 !liveRoute.is_fallback &&
                 (booking.status === 'accepted' || booking.status === 'in_progress') && (
@@ -272,9 +270,11 @@ export function ActiveRideCard({
         <ShieldCheck className="h-3.5 w-3.5 text-[#4cc38a]" strokeWidth={1.5} />
         <span>
           Estimated fare ·{' '}
-          {booking.driver && locFreshness?.isVerifiedGps
+          {booking.driver && driverLocStatus === 'live_gps'
             ? 'Live GPS driver'
-            : 'Local dispatch matching'}
+            : booking.status === 'requested'
+              ? 'Waiting for driver acceptance'
+              : 'Verified GPS dispatch'}
         </span>
       </div>
 

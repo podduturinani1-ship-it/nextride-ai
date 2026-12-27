@@ -34,7 +34,7 @@ def health_check():
             "external_services": {
                 "geocoding": "OpenStreetMap Nominatim (via backend proxy)",
                 "routing": "OSRM Public Router (via backend proxy with approximate fallback on failure)",
-                "dispatch": "Simulated local driver matching pool (Stage 1–2B)",
+                "dispatch": "Real-time 10 km verified GPS driver dispatch",
             },
         }
     )

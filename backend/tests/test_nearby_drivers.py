@@ -187,7 +187,7 @@ class NearbyDriversTests(unittest.TestCase):
         ids = [d["id"] for d in body["drivers"]]
         self.assertEqual(ids, ["drv_live_ok"])
         self.assertEqual(body["counts"]["live_gps_available"], 1)
-        self.assertGreaterEqual(body["counts"]["simulated_online_count"], 2)  # seed economy + drv_sim_label
+        self.assertEqual(body["counts"]["simulated_online_count"], 1)  # drv_sim_label only (seeded drivers stay offline!)
 
         # Strict privacy minimization check — no PII before assignment
         item = body["drivers"][0]

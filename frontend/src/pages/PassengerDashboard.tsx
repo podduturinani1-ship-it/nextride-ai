@@ -135,7 +135,8 @@ export function PassengerDashboard() {
       setRoute(null)
       return
     }
-    const dLoc = bk.driver?.current_location || null
+    const dLoc =
+      bk.driver?.location_status === 'live_gps' ? bk.driver?.current_location || null : null
     const origin =
       (bk.status === 'accepted' || bk.status === 'in_progress') && dLoc
         ? { lat: dLoc.lat, lng: dLoc.lng, address: 'Driver location' }

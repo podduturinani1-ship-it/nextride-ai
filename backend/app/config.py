@@ -67,8 +67,10 @@ class Config:
         USING_EPHEMERAL_SECRET = True
 
     JWT_EXPIRY_HOURS = int(os.getenv("JWT_EXPIRY_HOURS", "24"))
-    # Max age (seconds) of a verified device GPS fix accepted for going online
+    # Max age (seconds) of a verified device GPS fix accepted for going online & dispatch
     GPS_MAX_AGE_SECONDS = int(os.getenv("GPS_MAX_AGE_SECONDS", "120"))
+    # Real server-enforced dispatch radius (km) from passenger pickup to driver GPS
+    DISPATCH_RADIUS_KM = float(os.getenv("DISPATCH_RADIUS_KM", "10.0"))
 
     MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017").strip()
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "nextride_ai").strip() or "nextride_ai"
@@ -115,3 +117,22 @@ class Config:
     SERVICE_MIN_LNG = float(os.getenv("SERVICE_MIN_LNG", "78.00"))
     SERVICE_MAX_LNG = float(os.getenv("SERVICE_MAX_LNG", "78.85"))
     SERVICE_MAX_RADIUS_KM = float(os.getenv("SERVICE_MAX_RADIUS_KM", "65.0"))
+
+    # AI Travel Companion (Phase 1 & 2 — backend-only, provider-independent)
+    AI_PROVIDER = os.getenv("AI_PROVIDER", "openai").strip().lower()
+    OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+    OPENAI_BASE_URL = os.getenv(
+        "OPENAI_BASE_URL", "https://api.openai.com/v1"
+    ).rstrip("/")
+    # Intentionally empty by default: configure an explicit model via env var (no invented defaults)
+    AI_MODEL = os.getenv("AI_MODEL", "").strip()
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+    GEMINI_BASE_URL = os.getenv(
+        "GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta"
+    ).rstrip("/")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip()
+    AI_REQUEST_TIMEOUT_SECONDS = float(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "20"))
+    AI_MAX_MESSAGE_LENGTH = int(os.getenv("AI_MAX_MESSAGE_LENGTH", "2000"))
+    AI_CONTEXT_MESSAGE_LIMIT = int(os.getenv("AI_CONTEXT_MESSAGE_LIMIT", "12"))
+    AI_CHAT_RATE_LIMIT_PER_MIN = int(os.getenv("AI_CHAT_RATE_LIMIT_PER_MIN", "15"))
+    AI_API_RATE_LIMIT_PER_MIN = int(os.getenv("AI_API_RATE_LIMIT_PER_MIN", "60"))

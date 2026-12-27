@@ -79,7 +79,17 @@ class Stage3HardeningTestCase(unittest.TestCase):
         self.assertFalse(db["indexes_ready"])
         self.assertEqual(
             set(db["collections"]),
-            {"users", "drivers", "bookings", "ride_history", "journeys"},
+            {
+                "users",
+                "drivers",
+                "bookings",
+                "ride_history",
+                "journeys",
+                "ai_conversations",
+                "ai_messages",
+                "ai_preferences",
+                "ride_reviews",
+            },
         )
         self.assertNotIn("27099", str(body))
         self.assertNotIn("mongo_uri", str(body).lower())
@@ -159,6 +169,22 @@ class Stage3HardeningTestCase(unittest.TestCase):
             "/api/auth/login",
             json={"email": "passenger@nextride.demo", "password": "DemoPass123", "role": "passenger"},
         ).get_json()["token"]
+        # Bring two distinct drivers online with verified GPS near pickup and Patancheru hub
+        for email, lat, lng in (
+            ("hyd-firstmile@nextride.demo", 17.5000, 78.3700),
+            ("ts-stage2@nextride.demo", 17.5295, 78.2660),
+        ):
+            dtok = self.client.post(
+                "/api/auth/login",
+                json={"email": email, "password": "DemoDriver123", "role": "driver"},
+            ).get_json()["token"]
+            hdr = {"Authorization": f"Bearer {dtok}"}
+            self.client.put(
+                "/api/drivers/location",
+                json={"lat": lat, "lng": lng, "label": "Hyderabad Live GPS", "source": "gps"},
+                headers=hdr,
+            )
+            self.client.put("/api/drivers/availability", json={"is_online": True}, headers=hdr)
         store = get_store()
         before_bookings = store.bookings.count()
 

@@ -50,7 +50,7 @@ export interface DriverUser {
   vehicle_plate: string
   is_online: boolean
   current_location: DriverLocation | null
-  rating: number
+  rating: number | null
   total_trips: number
   total_earnings: number
   created_at?: string
@@ -64,8 +64,10 @@ export interface PublicDriverInfo {
   vehicle_type: RideCategoryId
   vehicle_model: string
   vehicle_plate: string
-  rating: number
+  rating: number | null
   current_location: DriverLocation | null
+  location_status?: 'live_gps' | 'stale' | 'unavailable' | 'stopped'
+  location_last_updated_at?: string | null
   phone_masked: string | null
 }
 

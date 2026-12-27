@@ -34,6 +34,20 @@ class NextRideMetroTestCase(unittest.TestCase):
     def _hdr(self, token):
         return {"Authorization": f"Bearer {token}"}
 
+    def _bring_online_gps(self, token, lat, lng, label="Hyderabad Live GPS"):
+        r1 = self.client.put(
+            "/api/drivers/location",
+            json={"lat": lat, "lng": lng, "label": label, "source": "gps", "accuracy_m": 10.0},
+            headers=self._hdr(token),
+        )
+        self.assertEqual(r1.status_code, 200, r1.get_json())
+        r2 = self.client.put(
+            "/api/drivers/availability",
+            json={"is_online": True},
+            headers=self._hdr(token),
+        )
+        self.assertEqual(r2.status_code, 200, r2.get_json())
+
     def test_metro_network_and_interchanges(self):
         resp = self.client.get("/api/metro/network")
         self.assertEqual(resp.status_code, 200)
@@ -95,11 +109,13 @@ class NextRideMetroTestCase(unittest.TestCase):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         fm_drv_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
         lm_drv_tok = self._login("hyd-lastmile@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_gps(fm_drv_tok, 17.5200, 78.3700, "Bachupally")
+        self._bring_online_gps(lm_drv_tok, 17.4455, 78.4972, "JBS Parade Ground")
 
         bachupally = {"address": "Bachupally, Hyderabad", "lat": 17.5280, "lng": 78.3740}
         sec_drop = {"address": "Marredpally, Secunderabad", "lat": 17.4502, "lng": 78.5045}
 
-        # 1. Create Metro + Ride journey -> books first-mile ride
+        # 1. Create Metro + Ride journey -> first-mile ride starts honestly in awaiting_first_mile_driver
         create = self.client.post(
             "/api/journeys",
             json={"pickup": bachupally, "destination": sec_drop, "road_category": "economy"},
@@ -109,7 +125,7 @@ class NextRideMetroTestCase(unittest.TestCase):
         j = create.get_json()["journey"]
         jid = j["id"]
         fm_id = j["first_mile_booking"]["id"]
-        self.assertEqual(j["status"], "first_mile_assigned")
+        self.assertEqual(j["status"], "awaiting_first_mile_driver")
         self.assertEqual(j["first_mile_booking"]["trip_type"], "metro_first_mile")
 
         # Cannot start metro before first-mile completes
@@ -150,16 +166,16 @@ class NextRideMetroTestCase(unittest.TestCase):
         self.assertEqual(gps.status_code, 200)
         self.assertEqual(gps.get_json()["journey"]["status"], "approaching_destination_station")
 
-        # 5. Request last-mile driver -> assigned to JBS Hyderabad driver
+        # 5. Request last-mile driver -> honestly stays awaiting_last_mile_driver until driver accepts
         lm_req = self.client.post(
             f"/api/journeys/{jid}/request-last-mile", headers=self._hdr(p_tok)
         )
         self.assertEqual(lm_req.status_code, 200, lm_req.get_json())
         lm_j = lm_req.get_json()["journey"]
-        self.assertEqual(lm_j["status"], "last_mile_assigned")
+        self.assertEqual(lm_j["status"], "awaiting_last_mile_driver")
         lm_id = lm_j["last_mile_booking"]["id"]
 
-        # 6. Last-mile driver accepts -> starts -> completes -> journey completed!
+        # 6. Last-mile driver explicitly accepts -> starts -> completes -> journey completed!
         self.assertEqual(
             self.client.post(f"/api/rides/{lm_id}/accept", headers=self._hdr(lm_drv_tok)).status_code, 200
         )
@@ -177,25 +193,7 @@ class NextRideMetroTestCase(unittest.TestCase):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         fm_drv_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
         lm_drv_tok = self._login("hyd-lastmile@nextride.demo", "DemoDriver123", "driver")
-        ts_drv_tok = self._login("ts-stage2@nextride.demo", "DemoDriver123", "driver")
-
-        # Put other Hyderabad economy drivers offline temporarily
-        drv_main_tok = self._login("driver@nextride.demo", "DemoDriver123", "driver")
-        self.client.put(
-            "/api/drivers/availability",
-            json={"is_online": False},
-            headers=self._hdr(drv_main_tok),
-        )
-        self.client.put(
-            "/api/drivers/availability",
-            json={"is_online": False},
-            headers=self._hdr(lm_drv_tok),
-        )
-        self.client.put(
-            "/api/drivers/availability",
-            json={"is_online": False},
-            headers=self._hdr(ts_drv_tok),
-        )
+        self._bring_online_gps(fm_drv_tok, 17.5200, 78.3700, "Bachupally")
 
         create = self.client.post(
             "/api/journeys",
@@ -220,7 +218,7 @@ class NextRideMetroTestCase(unittest.TestCase):
         self.assertEqual(arr.get_json()["journey"]["status"], "approaching_destination_station")
         self.assertTrue(arr.get_json()["journey"]["metro_tracking"]["manual_arrival_confirmed"])
 
-        # Put first-mile driver offline too so NO Hyderabad economy driver is online
+        # Put first-mile driver offline so NO Hyderabad economy driver is online
         self.client.put(
             "/api/drivers/availability",
             json={"is_online": False},
@@ -234,33 +232,23 @@ class NextRideMetroTestCase(unittest.TestCase):
         self.assertEqual(lm_wait.status_code, 200)
         self.assertEqual(lm_wait.get_json()["journey"]["status"], "awaiting_last_mile_driver")
         self.assertIsNone(lm_wait.get_json()["journey"]["last_mile_booking"]["driver"])
+        lm_id = lm_wait.get_json()["journey"]["last_mile_booking"]["id"]
 
-        # Bring last-mile driver online with a fresh verified GPS fix and retry -> now assigned!
-        self.client.put(
-            "/api/drivers/location",
-            json={
-                "lat": 17.4455,
-                "lng": 78.4972,
-                "label": "JBS Parade Ground, Hyderabad",
-                "source": "gps",
-                "accuracy_m": 10.0,
-            },
-            headers=self._hdr(lm_drv_tok),
+        # Bring last-mile driver online with fresh GPS -> sees open request and accepts explicitly
+        self._bring_online_gps(lm_drv_tok, 17.4455, 78.4972, "JBS Parade Ground, Hyderabad")
+        lm_reqs = self.client.get("/api/drivers/requests", headers=self._hdr(lm_drv_tok))
+        self.assertTrue(any(r["id"] == lm_id for r in lm_reqs.get_json()["incoming_requests"]))
+        self.assertEqual(
+            self.client.post(f"/api/rides/{lm_id}/accept", headers=self._hdr(lm_drv_tok)).status_code,
+            200,
         )
-        self.client.put(
-            "/api/drivers/availability",
-            json={"is_online": True},
-            headers=self._hdr(lm_drv_tok),
-        )
-        lm_retry = self.client.post(
-            f"/api/journeys/{jid}/request-last-mile", headers=self._hdr(p_tok)
-        )
-        self.assertEqual(lm_retry.status_code, 200)
-        self.assertEqual(lm_retry.get_json()["journey"]["status"], "last_mile_assigned")
+        lm_after = self.client.get(f"/api/journeys/{jid}", headers=self._hdr(p_tok)).get_json()["journey"]
+        self.assertEqual(lm_after["status"], "last_mile_assigned")
 
     def test_journey_cancellation_cascades_to_first_mile(self):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         fm_drv_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_gps(fm_drv_tok, 17.5200, 78.3700, "Bachupally")
 
         create = self.client.post(
             "/api/journeys",
@@ -283,16 +271,18 @@ class NextRideMetroTestCase(unittest.TestCase):
         self.assertEqual(cancelled.status_code, 200)
         self.assertEqual(cancelled.get_json()["journey"]["status"], "cancelled")
 
-        # Driver cannot start cancelled first-mile booking
+        # Driver cannot start cancelled first-mile booking (403 unassigned / 409 cancelled)
         bad_start = self.client.post(
             f"/api/rides/{fm_id}/start", headers=self._hdr(fm_drv_tok)
         )
-        self.assertEqual(bad_start.status_code, 409)
+        self.assertIn(bad_start.status_code, (403, 409))
 
     def test_last_mile_decline_no_duplicate_and_cross_passenger_isolation(self):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         fm_drv_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
         lm_drv_tok = self._login("hyd-lastmile@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_gps(fm_drv_tok, 17.5200, 78.3700, "Bachupally")
+        self._bring_online_gps(lm_drv_tok, 17.4455, 78.4972, "JBS Parade Ground")
 
         # Register a second passenger to verify strict cross-user isolation
         p2_reg = self.client.post(

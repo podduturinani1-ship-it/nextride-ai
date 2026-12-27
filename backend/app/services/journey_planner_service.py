@@ -6,6 +6,7 @@ from ..data.hyderabad_metro import METRO_METADATA
 from ..extensions import get_store
 from ..models.constants import RIDE_CATEGORIES
 from ..utils.errors import APIError
+from .dispatch_service import count_eligible_live_drivers
 from .fare_service import estimate_category_fare, haversine_km
 from .location_service import get_route
 from .metro_service import find_metro_route, find_nearby_stations
@@ -77,8 +78,7 @@ def plan_multimodal_journey(
 
     # 1. Direct ride estimate using existing Stage 1 routing & fare services
     direct_route, direct_fare = _estimate_leg(p_lat, p_lng, d_lat, d_lng, category, use_osrm=True)
-    store = get_store()
-    online_count = store.drivers.count({"is_online": True, "vehicle_type": category})
+    online_count = count_eligible_live_drivers(category, p_lat, p_lng)
 
     direct_option = {
         "mode": "direct",

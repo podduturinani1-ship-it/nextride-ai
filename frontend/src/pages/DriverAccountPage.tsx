@@ -25,10 +25,12 @@ export function DriverAccountPage() {
           <p className="mt-1 truncate text-sm text-[#85858b]">{driver.email}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <DriverStatusPill status={connectionStatus} />
-            <span className="inline-flex items-center gap-1 rounded-[8px] border border-white/[0.08] bg-[#19191b] px-2.5 py-1 font-mono text-xs text-[#ededed] tabular-nums">
-              <Star className="h-3.5 w-3.5 fill-[#e5a93b] text-[#e5a93b]" strokeWidth={1.5} />
-              {driver.rating.toFixed(1)}
-            </span>
+            {typeof driver.rating === 'number' && (
+              <span className="inline-flex items-center gap-1 rounded-[8px] border border-white/[0.08] bg-[#19191b] px-2.5 py-1 font-mono text-xs text-[#ededed] tabular-nums">
+                <Star className="h-3.5 w-3.5 fill-[#e5a93b] text-[#e5a93b]" strokeWidth={1.5} />
+                {driver.rating.toFixed(1)}
+              </span>
+            )}
           </div>
         </div>
         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#19191b] text-xl font-medium text-[#ededed]">

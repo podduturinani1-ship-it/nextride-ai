@@ -86,6 +86,9 @@ class CollectionRepository:
     def delete_one(self, query: Dict[str, Any]) -> bool:
         raise NotImplementedError
 
+    def delete_many(self, query: Dict[str, Any]) -> int:
+        raise NotImplementedError
+
     def count(self, query: Optional[Dict[str, Any]] = None) -> int:
         raise NotImplementedError
 
@@ -138,6 +141,10 @@ class MongoCollectionRepository(CollectionRepository):
     def delete_one(self, query: Dict[str, Any]) -> bool:
         res = self._col.delete_one(query)
         return res.deleted_count > 0
+
+    def delete_many(self, query: Dict[str, Any]) -> int:
+        res = self._col.delete_many(query)
+        return int(res.deleted_count)
 
     def count(self, query: Optional[Dict[str, Any]] = None) -> int:
         return self._col.count_documents(query or {})
@@ -217,6 +224,13 @@ class InMemoryCollectionRepository(CollectionRepository):
                     return True
             return False
 
+    def delete_many(self, query: Dict[str, Any]) -> int:
+        with self._lock:
+            to_delete = [doc_id for doc_id, doc in self._docs.items() if _match_filter(doc, query)]
+            for doc_id in to_delete:
+                del self._docs[doc_id]
+            return len(to_delete)
+
     def count(self, query: Optional[Dict[str, Any]] = None) -> int:
         with self._lock:
             return sum(1 for d in self._docs.values() if _match_filter(d, query or {}))
@@ -233,6 +247,10 @@ class DataStore:
         bookings: CollectionRepository,
         ride_history: CollectionRepository,
         journeys: Optional[CollectionRepository] = None,
+        ai_conversations: Optional[CollectionRepository] = None,
+        ai_messages: Optional[CollectionRepository] = None,
+        ai_preferences: Optional[CollectionRepository] = None,
+        ride_reviews: Optional[CollectionRepository] = None,
         reason: Optional[str] = None,
         database_name: Optional[str] = None,
         indexes_ready: bool = False,
@@ -242,9 +260,35 @@ class DataStore:
         self.reason = reason
         self.database_name = database_name if self.is_persistent else None
         self.indexes_ready = indexes_ready
-        self.collections = ("users", "drivers", "bookings", "ride_history", "journeys")
+        self.collections = (
+            "users",
+            "drivers",
+            "bookings",
+            "ride_history",
+            "journeys",
+            "ai_conversations",
+            "ai_messages",
+            "ai_preferences",
+            "ride_reviews",
+        )
         self.users = users
         self.drivers = drivers
         self.bookings = bookings
         self.ride_history = ride_history
         self.journeys = journeys if journeys is not None else InMemoryCollectionRepository()
+        self.ai_conversations = (
+            ai_conversations if ai_conversations is not None else InMemoryCollectionRepository()
+        )
+        self.ai_messages = (
+            ai_messages if ai_messages is not None else InMemoryCollectionRepository()
+        )
+        self.ai_preferences = (
+            ai_preferences
+            if ai_preferences is not None
+            else InMemoryCollectionRepository(unique_fields=("passenger_id",))
+        )
+        self.ride_reviews = (
+            ride_reviews
+            if ride_reviews is not None
+            else InMemoryCollectionRepository(unique_fields=("booking_id",))
+        )

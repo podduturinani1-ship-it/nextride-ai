@@ -5,11 +5,11 @@ from flask import Blueprint, current_app, g, jsonify, request
 from ..extensions import get_store
 from ..models.constants import ACTIVE_STATUSES, RIDE_CATEGORIES
 from ..models.schemas import sanitize_driver_self, utc_now_iso
+from ..services.dispatch_service import evaluate_driver_gps, get_dispatch_radius_km
 from ..services.fare_service import haversine_km
 from ..services.ride_service import (
     get_driver_requests_and_active,
     get_driver_rides,
-    try_assign_pending_bookings_for_driver,
 )
 from ..services.service_area import validate_service_point
 from ..utils.decorators import auth_required
@@ -17,31 +17,6 @@ from ..utils.errors import APIError
 from ..utils.validators import require_json, validate_coordinates
 
 driver_bp = Blueprint("driver", __name__)
-
-
-def evaluate_driver_gps(driver_doc: dict, max_age_seconds: int) -> tuple[bool, str]:
-    """Server-side check: require a fresh, non-simulated device GPS fix."""
-    loc = driver_doc.get("current_location")
-    if not isinstance(loc, dict):
-        return False, "GPS_MISSING"
-    if loc.get("lat") is None or loc.get("lng") is None:
-        return False, "GPS_MISSING"
-    label = str(loc.get("label") or "").lower()
-    if loc.get("source") != "gps" or "(simulated)" in label:
-        return False, "GPS_NOT_VERIFIED"
-    raw_ts = loc.get("updated_at")
-    if not raw_ts:
-        return False, "GPS_STALE"
-    try:
-        ts = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-        age = (datetime.now(timezone.utc) - ts).total_seconds()
-    except ValueError:
-        return False, "GPS_STALE"
-    if age < -30 or age > max_age_seconds:
-        return False, "GPS_STALE"
-    return True, "OK"
 
 
 @driver_bp.route("/profile", methods=["GET"])
@@ -90,9 +65,6 @@ def update_availability():
     )
     if not updated:
         raise APIError("Driver account not found.", 404, "DRIVER_NOT_FOUND")
-
-    if is_online:
-        try_assign_pending_bookings_for_driver(g.current_user_id)
 
     return jsonify({"driver": sanitize_driver_self(updated)}), 200
 
@@ -167,7 +139,8 @@ def get_earnings():
                 "completed_rides": len(history),
                 "total_distance_km": round(total_distance, 2),
                 "average_fare": round(total_earnings / len(history), 2) if history else 0.0,
-                "is_simulated": True,
+                "is_simulated": False,
+                "fare_is_estimate": True,
                 "recent_trips": history[:10],
             }
         ),
@@ -209,11 +182,11 @@ def list_nearby_live_drivers():
             "INVALID_CATEGORY",
         )
 
-    raw_radius = request.args.get("radius_km", "10")
+    raw_radius = request.args.get("radius_km", str(get_dispatch_radius_km()))
     try:
         radius_km = float(raw_radius)
     except ValueError:
-        radius_km = 10.0
+        radius_km = get_dispatch_radius_km()
     radius_km = max(0.5, min(25.0, radius_km))
 
     max_age = int(current_app.config.get("GPS_MAX_AGE_SECONDS", 120))

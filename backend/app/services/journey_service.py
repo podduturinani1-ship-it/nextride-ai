@@ -270,9 +270,9 @@ def create_metro_journey(passenger_id: str, data: Dict[str, Any]) -> Dict[str, A
             _history(J_PLANNED, f"Metro + Ride planned via {plan['origin_station']['name']} → {plan['destination_station']['name']}."),
             _history(
                 initial_status,
-                "First-mile driver assigned (simulated matching)."
+                "First-mile driver request sent (awaiting acceptance)."
                 if initial_status == J_FM_ASSIGNED
-                else "Waiting for a first-mile driver to come online.",
+                else "Waiting for a nearby driver.",
             ),
         ],
         "created_at": now,
@@ -467,37 +467,9 @@ def request_last_mile_driver(journey_id: str, passenger_id: str) -> Dict[str, An
     if doc["status"] in (J_LM_ASSIGNED, J_LM_IN_PROGRESS) and doc.get("last_mile_booking_id"):
         return _serialize_journey(doc)
 
-    # Allow retrying allocation cleanly if already awaiting last-mile driver with no active driver
+    # Allow retrying cleanly while awaiting last-mile driver without duplicating bookings or simulating assignment.
     if doc["status"] == J_AWAITING_LM and doc.get("last_mile_booking_id"):
-        lm = store.bookings.find_one({"_id": doc["last_mile_booking_id"]})
-        if lm and lm["status"] == STATUS_REQUESTED:
-            from .dispatch_service import find_candidate_driver
-            candidate = find_candidate_driver(
-                lm["category"],
-                lm["pickup"]["lat"],
-                lm["pickup"]["lng"],
-                excluded_driver_ids=lm.get("rejected_driver_ids", []),
-            )
-            if candidate:
-                now = utc_now_iso()
-                store.bookings.update_one(
-                    {"_id": lm["_id"], "status": STATUS_REQUESTED},
-                    {
-                        "$set": {
-                            "assigned_driver_id": candidate["_id"],
-                            "status": STATUS_ASSIGNED,
-                            "updated_at": now,
-                        },
-                        "$push": {
-                            "status_history": _history(
-                                STATUS_ASSIGNED,
-                                "Assigned to available last-mile driver near destination station.",
-                            )
-                        },
-                    },
-                )
-                return _serialize_journey(store.journeys.find_one({"_id": journey_id}))
-            return _serialize_journey(doc)
+        return _serialize_journey(doc)
 
     if doc["status"] not in (J_METRO_IN_PROGRESS, J_APPROACHING):
         raise APIError(
@@ -537,9 +509,9 @@ def request_last_mile_driver(journey_id: str, passenger_id: str) -> Dict[str, An
             "$push": {
                 "status_history": _history(
                     next_status,
-                    f"Last-mile driver assigned near {plan['destination_station']['name']} (awaiting acceptance)."
+                    f"Last-mile request sent to driver near {plan['destination_station']['name']} (awaiting acceptance)."
                     if next_status == J_LM_ASSIGNED
-                    else f"No {doc['road_category']} driver available near {plan['destination_station']['name']} right now. You can retry or book when exiting the station.",
+                    else f"Waiting for a nearby {doc['road_category']} driver near {plan['destination_station']['name']}.",
                 )
             },
         },

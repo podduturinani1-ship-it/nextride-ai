@@ -102,6 +102,36 @@ def ensure_indexes(db) -> None:
     )
     db.journeys.create_index([("status", ASCENDING)], name="idx_journeys_status")
 
+    # AI Travel Companion (Phase 1)
+    db.ai_conversations.create_index(
+        [("passenger_id", ASCENDING), ("updated_at", DESCENDING)],
+        name="idx_ai_conversations_passenger_updated",
+    )
+    db.ai_messages.create_index(
+        [("conversation_id", ASCENDING), ("created_at", ASCENDING)],
+        name="idx_ai_messages_conv_created",
+    )
+    db.ai_messages.create_index(
+        [("passenger_id", ASCENDING), ("created_at", DESCENDING)],
+        name="idx_ai_messages_passenger_created",
+    )
+    db.ai_preferences.create_index(
+        [("passenger_id", ASCENDING)],
+        unique=True,
+        name="uniq_ai_preferences_passenger",
+    )
+
+    # Post-ride passenger reviews (one review per completed booking)
+    db.ride_reviews.create_index(
+        [("booking_id", ASCENDING)],
+        unique=True,
+        name="uniq_ride_reviews_booking",
+    )
+    db.ride_reviews.create_index(
+        [("passenger_id", ASCENDING), ("created_at", DESCENDING)],
+        name="idx_ride_reviews_passenger_created",
+    )
+
 
 def init_datastore(config) -> DataStore:
     global _store, _mongo_client
@@ -127,6 +157,10 @@ def init_datastore(config) -> DataStore:
             bookings=MongoCollectionRepository(db.bookings),
             ride_history=MongoCollectionRepository(db.ride_history),
             journeys=MongoCollectionRepository(db.journeys),
+            ai_conversations=MongoCollectionRepository(db.ai_conversations),
+            ai_messages=MongoCollectionRepository(db.ai_messages),
+            ai_preferences=MongoCollectionRepository(db.ai_preferences),
+            ride_reviews=MongoCollectionRepository(db.ride_reviews),
             database_name=db_name,
             indexes_ready=True,
         )
@@ -163,6 +197,10 @@ def init_datastore(config) -> DataStore:
             ),
             ride_history=InMemoryCollectionRepository(unique_fields=("booking_id",)),
             journeys=InMemoryCollectionRepository(unique_fields=("journey_code",)),
+            ai_conversations=InMemoryCollectionRepository(),
+            ai_messages=InMemoryCollectionRepository(),
+            ai_preferences=InMemoryCollectionRepository(unique_fields=("passenger_id",)),
+            ride_reviews=InMemoryCollectionRepository(unique_fields=("booking_id",)),
             reason=f"MongoDB unreachable: {safe_exc}",
             database_name=None,
             indexes_ready=False,

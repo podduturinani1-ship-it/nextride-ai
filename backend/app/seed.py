@@ -228,6 +228,11 @@ def seed_demo_accounts() -> None:
     ]
 
     for d in demo_drivers:
+        # Keep seeded demo drivers strictly offline and marked as simulated so they never enter real dispatch.
+        d["is_online"] = False
+        d["rating"] = None
+        if isinstance(d.get("current_location"), dict):
+            d["current_location"]["source"] = "simulated"
         if not store.drivers.find_one({"email": d["email"]}):
             try:
                 store.drivers.insert_one(d)

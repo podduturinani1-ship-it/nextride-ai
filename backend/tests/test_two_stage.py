@@ -70,7 +70,11 @@ class NextRideTwoStageTestCase(unittest.TestCase):
         miyapur = {"address": "Miyapur, Hyderabad", "lat": 17.4964, "lng": 78.3728}
         isnapur = {"address": "Isnapur, Telangana", "lat": 17.5390, "lng": 78.1878}
 
-        # Feasible route via Patancheru Junction (hyd-firstmile & ts-stage2 online)
+        # Bring two distinct drivers online with verified fresh GPS near pickup & Patancheru hub
+        d1_tok = self._register_driver("ts-plan-s1@example.com", 17.5000, 78.3700)
+        d2_tok = self._register_driver("ts-plan-s2@example.com", 17.5295, 78.2660)
+
+        # Feasible route via Patancheru Junction
         plan_res = self.client.post(
             "/api/two-stage/plan",
             json={"pickup": miyapur, "destination": isnapur, "road_category": "economy"},
@@ -97,11 +101,8 @@ class NextRideTwoStageTestCase(unittest.TestCase):
         self.assertEqual(blr.status_code, 400)
         self.assertEqual(blr.get_json()["error"]["code"], "OUTSIDE_SERVICE_AREA")
 
-        # No Stage 2 driver available (keep only hyd-firstmile online)
-        d1_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
-        for email in ("ts-stage2@nextride.demo", "hyd-lastmile@nextride.demo", "driver@nextride.demo"):
-            tok = self._login(email, "DemoDriver123", "driver")
-            self.client.put("/api/drivers/availability", json={"is_online": False}, headers=self._hdr(tok))
+        # No Stage 2 driver available (keep only s1 online)
+        self.client.put("/api/drivers/availability", json={"is_online": False}, headers=self._hdr(d2_tok))
 
         only_one = self.client.post(
             "/api/two-stage/plan",
@@ -118,10 +119,22 @@ class NextRideTwoStageTestCase(unittest.TestCase):
         )
         self.assertFalse(no_drv.get_json()["two_stage_available"])
 
+    def _bring_online_gps(self, token, lat, lng):
+        self.client.put(
+            "/api/drivers/location",
+            json={"lat": lat, "lng": lng, "label": "Hyderabad Live GPS", "source": "gps", "accuracy_m": 10.0},
+            headers=self._hdr(token),
+        )
+        self.client.put(
+            "/api/drivers/availability", json={"is_online": True}, headers=self._hdr(token)
+        )
+
     def test_full_two_stage_lifecycle_and_safety_guards(self):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         d1_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
         d2_tok = self._login("ts-stage2@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_gps(d1_tok, 17.5000, 78.3700)
+        self._bring_online_gps(d2_tok, 17.5295, 78.2660)
 
         miyapur = {"address": "Miyapur, Hyderabad", "lat": 17.4964, "lng": 78.3728}
         isnapur = {"address": "Isnapur, Telangana", "lat": 17.5390, "lng": 78.1878}
@@ -220,11 +233,8 @@ class NextRideTwoStageTestCase(unittest.TestCase):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
         d1_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
         d2_tok = self._login("ts-stage2@nextride.demo", "DemoDriver123", "driver")
-        d3_tok = self._login("hyd-lastmile@nextride.demo", "DemoDriver123", "driver")
-        # Take unrelated Hyderabad drivers offline so no replacement exists
-        for email in ("hyd-lastmile@nextride.demo", "driver@nextride.demo"):
-            tok = self._login(email, "DemoDriver123", "driver")
-            self.client.put("/api/drivers/availability", json={"is_online": False}, headers=self._hdr(tok))
+        self._bring_online_gps(d1_tok, 17.5000, 78.3700)
+        self._bring_online_gps(d2_tok, 17.5295, 78.2660)
 
         created = self.client.post(
             "/api/two-stage/journeys",
@@ -284,6 +294,10 @@ class NextRideTwoStageTestCase(unittest.TestCase):
 
     def test_cross_passenger_isolation_and_cancellation(self):
         p_tok = self._login("passenger@nextride.demo", "DemoPass123", "passenger")
+        d1_tok = self._login("hyd-firstmile@nextride.demo", "DemoDriver123", "driver")
+        d2_tok = self._login("ts-stage2@nextride.demo", "DemoDriver123", "driver")
+        self._bring_online_gps(d1_tok, 17.5000, 78.3700)
+        self._bring_online_gps(d2_tok, 17.5295, 78.2660)
         p2 = self.client.post(
             "/api/auth/register",
             json={

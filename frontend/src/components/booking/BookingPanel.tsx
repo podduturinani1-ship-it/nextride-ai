@@ -353,7 +353,7 @@ export function BookingPanel({
           <StatusBanner variant="info">
             <span className="inline-flex items-center gap-1">
               <Sparkles className="h-3 w-3 shrink-0" />
-              Fares shown are simulated Stage 1 estimates based on distance & time.
+              Fares shown are estimated from route distance and time.
             </span>
           </StatusBanner>
 

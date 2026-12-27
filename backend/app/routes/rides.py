@@ -2,6 +2,7 @@
 
 from flask import Blueprint, g, jsonify, request
 from ..extensions import get_store
+from ..services.dispatch_service import count_eligible_live_drivers
 from ..services.fare_service import estimate_all_categories, haversine_km
 from ..services.location_service import get_route
 from ..services.service_area import validate_trip_service_area
@@ -43,12 +44,9 @@ def estimate_fares():
     route = get_route(p_lat, p_lng, d_lat, d_lng)
     categories = estimate_all_categories(route["distance_km"], route["duration_min"])
 
-    # Truthful count of currently online drivers by category
-    store = get_store()
+    # Truthful count of online, free, fresh verified-GPS drivers within dispatch radius (10 km)
     for cat in categories:
-        cat["online_drivers_count"] = store.drivers.count(
-            {"is_online": True, "vehicle_type": cat["id"]}
-        )
+        cat["online_drivers_count"] = count_eligible_live_drivers(cat["id"], p_lat, p_lng)
 
     return (
         jsonify(

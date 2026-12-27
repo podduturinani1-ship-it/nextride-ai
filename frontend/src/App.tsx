@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext'
 import { Navbar } from './components/layout/Navbar'
 import { Footer } from './components/layout/Footer'
 import { BottomNavigation } from './components/layout/BottomNavigation'
+import { AICompanionWidget } from './components/ai/AICompanionWidget'
 import { DriverShell } from './components/driver/DriverShell'
 import { ProtectedRoute } from './components/common/ProtectedRoute'
 
@@ -140,6 +141,7 @@ export function App() {
             </main>
             <Footer />
             <BottomNavigation />
+            <AICompanionWidget />
           </div>
           </ToastProvider>
         </PassengerActiveRideProvider>

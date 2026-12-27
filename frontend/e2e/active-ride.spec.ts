@@ -35,9 +35,11 @@ test.describe('NextRide AI — Active Ride Screen, Live Driver Search & Activity
     await expect(page).toHaveURL(/\/ride\/active\/bk_/, { timeout: 15_000 })
     const activeUrl = page.url()
     await expect(page.getByText(/Booking NR-/)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Finding your driver' })).toBeVisible()
     await expect(
-      page.getByText(/Only drivers sharing fresh, verified device GPS appear/i)
+      page.getByRole('heading', { name: /Waiting for a nearby driver\.|Finding your driver/ })
+    ).toBeVisible()
+    await expect(
+      page.getByText(/Requests are sent only to online drivers sharing fresh device GPS within 10 km\./i)
     ).toBeVisible()
     await page.waitForTimeout(800)
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -46,7 +48,9 @@ test.describe('NextRide AI — Active Ride Screen, Live Driver Search & Activity
     // 2. Reload restores active booking cleanly
     await page.reload()
     await expect(page).toHaveURL(activeUrl)
-    await expect(page.getByRole('heading', { name: 'Finding your driver' })).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: /Waiting for a nearby driver\.|Finding your driver/ })
+    ).toBeVisible({
       timeout: 12_000,
     })
 
@@ -181,10 +185,11 @@ test.describe('NextRide AI — Active Ride Screen, Live Driver Search & Activity
 
     await expect(page).toHaveURL(/\/ride\/active\/bk_mock_nodrv/, { timeout: 15_000 })
     await expect(
-      page.getByRole('heading', { name: 'No drivers available nearby right now' })
+      page.getByRole('heading', { name: 'Waiting for a nearby driver.' })
     ).toBeVisible()
-    await expect(page.getByText('Continuing to search for an available driver.')).toBeVisible()
-    await expect(page.getByText('Waiting for an available driver')).toBeVisible()
+    await expect(
+      page.getByText(/No eligible drivers within 10 km right now/i)
+    ).toBeVisible()
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${ARTIFACT_DIR}/active-04-no-drivers.png` })
 

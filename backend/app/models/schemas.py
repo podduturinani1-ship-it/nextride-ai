@@ -43,7 +43,7 @@ def sanitize_driver_self(doc: Dict[str, Any]) -> Dict[str, Any]:
         "vehicle_plate": doc.get("vehicle_plate", ""),
         "is_online": bool(doc.get("is_online", False)),
         "current_location": doc.get("current_location"),
-        "rating": doc.get("rating", 4.8),
+        "rating": doc.get("rating"),
         "total_trips": doc.get("total_trips", 0),
         "total_earnings": round(float(doc.get("total_earnings", 0.0)), 2),
         "created_at": doc.get("created_at"),
@@ -55,17 +55,44 @@ def sanitize_driver_for_passenger(
     reveal_contact: bool = False,
     share_location: bool = True,
 ) -> Optional[Dict[str, Any]]:
-    """Public/assigned driver card shown to passengers. Never exposes email, earnings, or password."""
+    """
+    Public/assigned driver card shown to passengers.
+    Never exposes email, earnings, password, simulated coordinates, or stale coordinates as live GPS.
+    """
     if not doc:
         return None
+    from ..services.dispatch_service import evaluate_driver_gps
+
+    raw_loc = doc.get("current_location")
+    if not share_location:
+        exposed_loc = None
+        location_status = "stopped"
+        last_updated = None
+    else:
+        gps_ok, gps_reason = evaluate_driver_gps(doc)
+        if gps_ok:
+            exposed_loc = raw_loc
+            location_status = "live_gps"
+            last_updated = raw_loc.get("updated_at") if isinstance(raw_loc, dict) else None
+        elif gps_reason == "GPS_STALE":
+            exposed_loc = None
+            location_status = "stale"
+            last_updated = raw_loc.get("updated_at") if isinstance(raw_loc, dict) else None
+        else:
+            exposed_loc = None
+            location_status = "unavailable"
+            last_updated = None
+
     return {
         "id": doc["_id"],
         "name": doc["name"],
         "vehicle_type": doc["vehicle_type"],
         "vehicle_model": doc.get("vehicle_model", ""),
         "vehicle_plate": doc.get("vehicle_plate", ""),
-        "rating": doc.get("rating", 4.8),
-        "current_location": doc.get("current_location") if share_location else None,
+        "rating": doc.get("rating"),
+        "current_location": exposed_loc,
+        "location_status": location_status,
+        "location_last_updated_at": last_updated,
         # Only reveal masked contact once accepted or in progress
         "phone_masked": mask_phone(doc.get("phone")) if reveal_contact else None,
     }
@@ -108,7 +135,7 @@ def sanitize_booking(
         "fare_estimated": booking["fare_estimated"],
         "fare_final": booking.get("fare_final"),
         "currency": booking.get("currency", "INR"),
-        "assignment_mode": booking.get("assignment_mode", "simulated_local_pool"),
+        "assignment_mode": booking.get("assignment_mode", "real_gps_dispatch"),
         "fare_is_simulated": True,
         "status_history": booking.get("status_history", []),
         "created_at": booking.get("created_at"),

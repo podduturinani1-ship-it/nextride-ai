@@ -149,7 +149,7 @@ export function ActiveJourneyTracker({
         )}
         {journey.status === 'awaiting_first_mile_driver' && (
           <p className="mt-1.5 text-[#e5c17a]">
-            No matching driver is free yet. Waiting for a driver to go online.
+            Waiting for a nearby driver.
           </p>
         )}
       </div>

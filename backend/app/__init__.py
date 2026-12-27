@@ -6,6 +6,7 @@ from flask_cors import CORS
 
 from .config import Config, validate_runtime_config
 from .extensions import init_datastore
+from .routes.ai import ai_bp
 from .routes.auth import auth_bp
 from .routes.driver import driver_bp
 from .routes.health import health_bp
@@ -13,6 +14,7 @@ from .routes.locations import locations_bp
 from .routes.metro import journeys_bp, metro_bp
 from .routes.two_stage import two_stage_bp
 from .routes.passenger import passenger_bp
+from .routes.reviews import reviews_bp
 from .routes.rides import rides_bp
 from .seed import seed_demo_accounts
 from .utils.errors import register_error_handlers
@@ -53,8 +55,10 @@ def create_app(config_class=Config) -> Flask:
     register_error_handlers(app)
 
     app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(ai_bp, url_prefix="/api/ai")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(passenger_bp, url_prefix="/api/passengers")
+    app.register_blueprint(reviews_bp, url_prefix="/api/reviews")
     app.register_blueprint(driver_bp, url_prefix="/api/drivers")
     app.register_blueprint(locations_bp, url_prefix="/api/locations")
     app.register_blueprint(rides_bp, url_prefix="/api/rides")
