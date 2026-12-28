@@ -285,11 +285,15 @@ export function LocationInput({
                       <p className="truncate text-sm font-medium text-[var(--nr-text)]">
                         {place.short_name || place.display_name}
                       </p>
-                      {outOfArea && (
-                        <span className="shrink-0 rounded-md border border-[#e5a93b]/25 bg-[#e5a93b]/10 px-1.5 py-0.5 text-xs text-[var(--nr-warning-text)]">
+                      {outOfArea ? (
+                        <span className="shrink-0 rounded-md border border-[#e5a93b]/25 bg-[#e5a93b]/10 px-1.5 py-0.5 text-[11px] text-[var(--nr-warning-text)]">
                           Outside area
                         </span>
-                      )}
+                      ) : place.zone_name ? (
+                        <span className="shrink-0 rounded-md border border-[var(--nr-border)] bg-[var(--nr-raised)] px-1.5 py-0.5 text-[11px] text-[var(--nr-muted)]">
+                          {place.zone_name}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="truncate text-xs text-[var(--nr-muted)]">{place.display_name}</p>
                   </div>

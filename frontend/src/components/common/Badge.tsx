@@ -36,7 +36,7 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
       ? 'success'
       : status === 'cancelled'
         ? 'danger'
-        : status === 'in_progress'
+        : status === 'in_progress' || status === 'scheduled'
           ? 'info'
           : status === 'accepted'
             ? 'success'

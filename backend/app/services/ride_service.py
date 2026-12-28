@@ -1,6 +1,8 @@
 """Booking lifecycle service with strict state transitions and ride history recording."""
 
+from datetime import datetime, timedelta, timezone
 import random
+import re
 import string
 import uuid
 from typing import Any, Dict, List, Optional
@@ -9,19 +11,26 @@ from ..extensions import get_store
 from ..models.constants import (
     ACTIVE_STATUSES,
     ALLOWED_TRANSITIONS,
+    MAX_UPCOMING_SCHEDULED_RIDES,
+    PARCEL_VEHICLE_CATEGORIES,
     RIDE_CATEGORIES,
+    SCHEDULE_DISPATCH_WINDOW_MINUTES,
+    SCHEDULE_MAX_HORIZON_DAYS,
+    SCHEDULE_MIN_LEAD_MINUTES,
+    SCHEDULE_TIMEZONE,
     STATUS_ACCEPTED,
     STATUS_ASSIGNED,
     STATUS_CANCELLED,
     STATUS_COMPLETED,
     STATUS_IN_PROGRESS,
     STATUS_REQUESTED,
+    STATUS_SCHEDULED,
     TRIP_TYPE_STANDARD,
 )
 from ..models.schemas import sanitize_booking, utc_now_iso
 from ..repositories.store import DuplicateRecordError
 from ..utils.errors import APIError
-from ..utils.validators import validate_location_obj
+from ..utils.validators import validate_location_obj, validate_phone
 from .dispatch_service import (
     check_driver_eligibility,
     evaluate_driver_gps,
@@ -31,7 +40,57 @@ from .dispatch_service import (
 from .fare_service import estimate_category_fare, haversine_km
 from .location_service import get_route
 from .notification_service import create_notification, notify_eligible_drivers_for_request
-from .service_area import validate_trip_service_area
+from .promotions_service import record_promotion_redemption, validate_and_calculate_promotion
+from .service_area import validate_route_geometry_coverage, validate_trip_service_area
+
+
+def _parse_and_validate_schedule(raw_scheduled_for: Any) -> str:
+    if not raw_scheduled_for:
+        raise APIError("Select a pickup date and time to schedule this ride.", 400, "INVALID_SCHEDULE_TIME")
+    try:
+        dt = datetime.fromisoformat(str(raw_scheduled_for).strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise APIError("Invalid scheduled pickup date/time format.", 400, "INVALID_SCHEDULE_TIME")
+    if dt.tzinfo is None:
+        raise APIError("Scheduled pickup time must include timezone offset or UTC 'Z'.", 400, "INVALID_SCHEDULE_TIME")
+    dt_utc = dt.astimezone(timezone.utc)
+    now_utc = datetime.now(timezone.utc)
+    min_dt = now_utc + timedelta(minutes=SCHEDULE_MIN_LEAD_MINUTES)
+    max_dt = now_utc + timedelta(days=SCHEDULE_MAX_HORIZON_DAYS)
+    if dt_utc < now_utc:
+        raise APIError("Scheduled pickup time cannot be in the past.", 400, "SCHEDULE_IN_PAST")
+    if dt_utc < min_dt:
+        raise APIError(
+            f"Schedule rides at least {SCHEDULE_MIN_LEAD_MINUTES} minutes in advance.",
+            400,
+            "SCHEDULE_TOO_SOON",
+        )
+    if dt_utc > max_dt:
+        raise APIError(
+            f"Rides can be scheduled up to {SCHEDULE_MAX_HORIZON_DAYS} days in advance.",
+            400,
+            "SCHEDULE_BEYOND_HORIZON",
+        )
+    return dt_utc.isoformat()
+
+
+def _parse_rider_details(raw_details: Any) -> Dict[str, Any]:
+    if not raw_details or not isinstance(raw_details, dict) or raw_details.get("is_self", True):
+        return {"is_self": True}
+    name = str(raw_details.get("name") or "").strip()
+    if len(name) < 2 or len(name) > 80:
+        raise APIError("Enter the rider's full name (at least 2 characters).", 400, "INVALID_RIDER_NAME")
+    cc = str(raw_details.get("country_code") or "+91").strip()
+    if not re.match(r"^\+\d{1,4}$", cc):
+        raise APIError("Enter a valid country calling code (for example, +91).", 400, "INVALID_COUNTRY_CODE")
+    phone = validate_phone(raw_details.get("phone"))
+    return {
+        "is_self": False,
+        "name": name,
+        "country_code": cc,
+        "phone": phone,
+        "verified": False,
+    }
 
 
 def _generate_booking_code() -> str:
@@ -90,15 +149,40 @@ def create_booking(
         )
 
     category = str(data.get("category") or "").strip().lower()
-    if category not in RIDE_CATEGORIES:
+    if category in PARCEL_VEHICLE_CATEGORIES:
         raise APIError(
-            "Invalid ride category. Choose bike, auto, economy, or premium.",
+            "Parcel-only vehicles are available for parcel delivery, not passenger rides.",
+            400,
+            "PARCEL_VEHICLE_NOT_ALLOWED",
+        )
+    if category not in RIDE_CATEGORIES:
+        allowed = ", ".join(RIDE_CATEGORIES.keys())
+        raise APIError(
+            f"Unsupported ride category. Choose one of: {allowed}.",
             400,
             "INVALID_CATEGORY",
         )
 
-    # Prevent multiple simultaneous active rides per passenger (unless internal journey leg)
-    if not allow_existing_active:
+    scheduled_for_utc: Optional[str] = None
+    is_scheduled = bool(data.get("scheduled_for"))
+    if is_scheduled:
+        if trip_type != TRIP_TYPE_STANDARD:
+            raise APIError("Scheduling is currently supported for Direct Rides.", 400, "SCHEDULE_UNSUPPORTED_MODE")
+        scheduled_for_utc = _parse_and_validate_schedule(data.get("scheduled_for"))
+        upcoming_count = store.bookings.count(
+            {"passenger_id": passenger_id, "status": STATUS_SCHEDULED}
+        )
+        if upcoming_count >= MAX_UPCOMING_SCHEDULED_RIDES:
+            raise APIError(
+                f"You can hold up to {MAX_UPCOMING_SCHEDULED_RIDES} upcoming scheduled rides.",
+                409,
+                "SCHEDULE_LIMIT_REACHED",
+            )
+
+    rider_details = _parse_rider_details(data.get("rider_details"))
+
+    # Prevent multiple simultaneous active rides per passenger (unless scheduled or internal journey leg)
+    if not allow_existing_active and not is_scheduled:
         existing_active = store.bookings.find_one(
             {"passenger_id": passenger_id, "status": {"$in": list(ACTIVE_STATUSES)}}
         )
@@ -110,11 +194,32 @@ def create_booking(
             )
 
     route = get_route(pickup["lat"], pickup["lng"], destination["lat"], destination["lng"])
+    validate_route_geometry_coverage(pickup, destination, route.get("coordinates"))
+
     cat_info = RIDE_CATEGORIES[category]
     adjusted_duration = max(route["duration_min"] * (26.0 / cat_info["avg_speed_kmh"]), 3.0)
     estimate = estimate_category_fare(category, route["distance_km"], adjusted_duration)
 
+    original_fare = estimate["estimated_fare"]
+    discount_amount = 0
+    applied_promo = None
+    raw_promo_code = data.get("promo_code")
+    if raw_promo_code and str(raw_promo_code).strip():
+        promo_eval = validate_and_calculate_promotion(
+            str(raw_promo_code), passenger_id, category, original_fare
+        )
+        applied_promo = promo_eval["promotion"]
+        discount_amount = promo_eval["discount_amount"]
+    final_estimated_fare = max(0, round(original_fare - discount_amount))
+
     now = utc_now_iso()
+    initial_status = STATUS_SCHEDULED if is_scheduled else STATUS_REQUESTED
+    initial_note = (
+        f"Ride scheduled for {scheduled_for_utc} (UTC / {SCHEDULE_TIMEZONE}). "
+        f"Driver matching opens {SCHEDULE_DISPATCH_WINDOW_MINUTES} minutes before pickup."
+        if is_scheduled
+        else "Ride requested. Waiting for a nearby driver to accept."
+    )
     booking_doc = {
         "_id": f"bk_{uuid.uuid4().hex[:12]}",
         "booking_code": _generate_booking_code(),
@@ -124,23 +229,26 @@ def create_booking(
         "passenger_id": passenger_id,
         "assigned_driver_id": None,
         "rejected_driver_ids": [],
-        "status": STATUS_REQUESTED,
+        "status": initial_status,
         "category": category,
         "pickup": pickup,
         "destination": destination,
         "distance_km": route["distance_km"],
         "duration_min": estimate["duration_min"],
         "route_source": route["source"],
-        "fare_estimated": estimate["estimated_fare"],
+        "fare_estimated": final_estimated_fare,
+        "original_fare": original_fare if applied_promo else None,
+        "discount_amount": discount_amount,
+        "promo_code": applied_promo["code"] if applied_promo else None,
         "fare_final": None,
         "currency": "INR",
         "assignment_mode": "real_gps_dispatch",
-        "status_history": [
-            _append_history_entry(
-                STATUS_REQUESTED,
-                "Ride requested. Waiting for a nearby driver to accept.",
-            )
-        ],
+        "scheduled_for_utc": scheduled_for_utc,
+        "scheduled_timezone": SCHEDULE_TIMEZONE if is_scheduled else None,
+        "dispatch_window_minutes": SCHEDULE_DISPATCH_WINDOW_MINUTES if is_scheduled else None,
+        "dispatch_triggered_at": None,
+        "rider_details": rider_details,
+        "status_history": [_append_history_entry(initial_status, initial_note)],
         "segments": [],  # Reserved for future metro / two-stage trips
         "created_at": now,
         "updated_at": now,
@@ -149,10 +257,9 @@ def create_booking(
         "cancel_reason": None,
     }
 
-    # Standard and Metro rides ALWAYS stay 'requested' until an eligible real-GPS driver explicitly accepts.
-    # Forced driver IDs are permitted ONLY for Two-Stage planner pairs that already verified online fresh GPS drivers
-    # and still start in 'assigned' (never auto-accepted).
-    if forced_driver_id:
+    # Standard and Metro rides ALWAYS stay 'requested'/'scheduled' until an eligible real-GPS driver explicitly accepts.
+    # Forced driver IDs are permitted ONLY for Two-Stage planner pairs that already verified online fresh GPS drivers.
+    if forced_driver_id and not is_scheduled:
         candidate = store.drivers.find_one({"_id": forced_driver_id, "is_online": True})
         if candidate:
             busy_ids = get_busy_driver_ids(store)
@@ -182,29 +289,56 @@ def create_booking(
                 raise APIError("Could not allocate a unique booking code. Please retry.", 500, "BOOKING_CODE_COLLISION")
             booking_doc["booking_code"] = _generate_booking_code()
 
-    if trip_type == TRIP_TYPE_STANDARD:
-        create_notification(
+    if applied_promo:
+        record_promotion_redemption(
+            applied_promo["id"],
+            applied_promo["code"],
             passenger_id,
-            "passenger",
-            "ride_requested",
-            f"Ride {booking_doc['booking_code']} requested",
-            f"Looking for an eligible {category} driver near {pickup['address']}.",
-            event_key=f"ride:{booking_doc['_id']}:requested",
-            entity_type="ride",
-            entity_id=booking_doc["_id"],
-            link_path=f"/ride/active/{booking_doc['_id']}",
+            booking_doc["_id"],
+            discount_amount,
         )
-        notify_eligible_drivers_for_request(
-            category=category,
-            pickup_lat=pickup["lat"],
-            pickup_lng=pickup["lng"],
-            notif_type="ride_request_nearby",
-            title=f"New {category} ride request",
-            body=f"{booking_doc['booking_code']}: {pickup['address']} to {destination['address']}.",
-            entity_type="ride",
-            entity_id=booking_doc["_id"],
-            link_path="/driver",
-        )
+
+    rider_label = (
+        f" (for {rider_details['name']})"
+        if not rider_details.get("is_self", True)
+        else ""
+    )
+    if trip_type == TRIP_TYPE_STANDARD:
+        if is_scheduled:
+            create_notification(
+                passenger_id,
+                "passenger",
+                "ride_scheduled",
+                f"Ride {booking_doc['booking_code']} scheduled",
+                f"Scheduled{rider_label} for {scheduled_for_utc} (UTC / {SCHEDULE_TIMEZONE}). Matching starts {SCHEDULE_DISPATCH_WINDOW_MINUTES} min prior.",
+                event_key=f"ride:{booking_doc['_id']}:scheduled",
+                entity_type="ride",
+                entity_id=booking_doc["_id"],
+                link_path="/activity",
+            )
+        else:
+            create_notification(
+                passenger_id,
+                "passenger",
+                "ride_requested",
+                f"Ride {booking_doc['booking_code']} requested",
+                f"Looking for an eligible {cat_info['name']} driver near {pickup['address']}{rider_label}.",
+                event_key=f"ride:{booking_doc['_id']}:requested",
+                entity_type="ride",
+                entity_id=booking_doc["_id"],
+                link_path=f"/ride/active/{booking_doc['_id']}",
+            )
+            notify_eligible_drivers_for_request(
+                category=category,
+                pickup_lat=pickup["lat"],
+                pickup_lng=pickup["lng"],
+                notif_type="ride_request_nearby",
+                title=f"New {cat_info['name']} ride request",
+                body=f"{booking_doc['booking_code']}{rider_label}: {pickup['address']} to {destination['address']}.",
+                entity_type="ride",
+                entity_id=booking_doc["_id"],
+                link_path="/driver",
+            )
     return _hydrate_booking(booking_doc, "passenger")
 
 
@@ -231,6 +365,9 @@ def get_booking_for_user(booking_id: str, user_id: str, role: str) -> Dict[str, 
 
 
 def get_passenger_rides(passenger_id: str) -> List[Dict[str, Any]]:
+    from .scheduler_service import process_due_scheduled_rides
+
+    process_due_scheduled_rides()
     store = get_store()
     docs = store.bookings.find_many(
         {"passenger_id": passenger_id}, sort_key="created_at", descending=True, limit=50
@@ -247,6 +384,9 @@ def get_passenger_active_ride(passenger_id: str) -> Optional[Dict[str, Any]]:
 
 
 def get_driver_requests_and_active(driver_id: str) -> Dict[str, Any]:
+    from .scheduler_service import process_due_scheduled_rides
+
+    process_due_scheduled_rides()
     store = get_store()
     driver = store.drivers.find_one({"_id": driver_id})
     active = store.bookings.find_one(

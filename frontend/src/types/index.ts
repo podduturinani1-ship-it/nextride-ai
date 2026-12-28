@@ -1,13 +1,37 @@
 export type UserRole = 'passenger' | 'driver'
-export type RideCategoryId = 'bike' | 'auto' | 'economy' | 'premium'
+
+export type RideCategoryId =
+  | 'bike'
+  | 'scooter'
+  | 'auto'
+  | 'auto_priority'
+  | 'economy'
+  | 'economy_non_ac'
+  | 'sedan'
+  | 'premium'
+  | 'xl'
+  | 'suv'
+
+export type ParcelVehicleId = 'parcel_bike' | 'parcel_scooter' | 'parcel_auto'
+export type DriverVehicleType = RideCategoryId | ParcelVehicleId
 
 export type BookingStatus =
+  | 'scheduled'
   | 'requested'
   | 'assigned'
   | 'accepted'
   | 'in_progress'
   | 'completed'
   | 'cancelled'
+
+export interface RiderDetails {
+  is_self: boolean
+  name?: string
+  country_code?: string
+  phone?: string | null
+  phone_masked?: string | null
+  verified?: boolean
+}
 
 export interface LocationPoint {
   address: string
@@ -27,6 +51,8 @@ export interface PassengerUser {
   email: string
   phone: string
   saved_locations: SavedLocation[]
+  rating?: number | null
+  avatar_url?: string | null
   created_at?: string
 }
 
@@ -45,7 +71,7 @@ export interface DriverUser {
   name: string
   email: string
   phone: string
-  vehicle_type: RideCategoryId
+  vehicle_type: DriverVehicleType
   vehicle_model: string
   vehicle_plate: string
   is_online: boolean
@@ -61,7 +87,7 @@ export type AuthUser = PassengerUser | DriverUser
 export interface PublicDriverInfo {
   id: string
   name: string
-  vehicle_type: RideCategoryId
+  vehicle_type: DriverVehicleType
   vehicle_model: string
   vehicle_plate: string
   rating: number | null
@@ -79,7 +105,7 @@ export interface PublicPassengerInfo {
 
 export interface NearbyDriver {
   id: string
-  vehicle_type: RideCategoryId
+  vehicle_type: DriverVehicleType
   lat: number
   lng: number
   distance_km: number
@@ -118,10 +144,18 @@ export interface Booking {
   duration_min: number
   route_source: string
   fare_estimated: number
+  original_fare?: number | null
+  discount_amount?: number
+  promo_code?: string | null
   fare_final: number | null
   currency: string
   assignment_mode: string
   fare_is_simulated: boolean
+  scheduled_for_utc?: string | null
+  scheduled_timezone?: string | null
+  dispatch_window_minutes?: number | null
+  dispatch_triggered_at?: string | null
+  rider_details?: RiderDetails
   status_history: StatusHistoryEntry[]
   created_at: string
   updated_at: string
@@ -135,10 +169,10 @@ export interface Booking {
     note?: string
     requested_at: string
     resolved_at?: string | null
+    fare_recalculated?: boolean
   } | null
   driver?: PublicDriverInfo | null
   passenger?: PublicPassengerInfo | null
-  /** Reserved for future metro / two-stage trip segments (unused in Stage 1). */
   segments?: unknown[]
 }
 
@@ -149,6 +183,8 @@ export interface PlaceSuggestion {
   lng: number
   type?: string
   in_service_area?: boolean
+  zone_id?: string | null
+  zone_name?: string | null
   address_found?: boolean
 }
 
@@ -164,12 +200,14 @@ export interface RouteInfo {
 export interface RideEstimateCategory {
   id: RideCategoryId
   name: string
+  group?: string
+  group_label?: string
   description: string
   capacity: number
   estimated_fare: number
   currency: string
-  eta_min: number
-  eta_max: number
+  eta_min: number | null
+  eta_max: number | null
   duration_min: number
   distance_km: number
   is_simulated_estimate: boolean
@@ -189,6 +227,50 @@ export interface FareEstimateResponse {
   currency: string
 }
 
+export interface PromotionItem {
+  id: string
+  code: string
+  title: string
+  description: string
+  discount_type: 'percent' | 'fixed'
+  discount_value: number
+  max_discount: number | null
+  min_fare: number
+  valid_from: string | null
+  valid_until: string | null
+  eligible_categories: string[]
+  usage_limit: number | null
+  used_count: number
+  per_user_limit: number
+  is_active: boolean
+  eligible_for_current_fare?: boolean
+  user_redemptions?: number
+}
+
+export interface PromoValidationResponse {
+  promotion: PromotionItem
+  original_fare: number
+  discount_amount: number
+  final_estimated_fare: number
+  currency: string
+}
+
+export interface RideHistoryItem {
+  id: string
+  booking_id: string
+  booking_code: string
+  passenger_id: string
+  driver_id: string
+  category: RideCategoryId
+  pickup_address: string
+  destination_address: string
+  distance_km: number
+  duration_min: number
+  fare_final: number
+  currency: string
+  completed_at: string
+}
+
 export interface DriverEarnings {
   currency: string
   total_earnings: number
@@ -196,31 +278,20 @@ export interface DriverEarnings {
   total_distance_km: number
   average_fare: number
   is_simulated: boolean
-  recent_trips: Array<{
-    _id: string
-    booking_code: string
-    category: RideCategoryId
-    pickup_address: string
-    destination_address: string
-    distance_km: number
-    duration_min: number
-    fare_final: number
-    completed_at: string
-  }>
+  recent_trips: RideHistoryItem[]
 }
 
 export interface HealthResponse {
   status: string
   service: string
-  stage: string
+  stage?: string
   database: {
-    mode: 'mongodb' | 'in_memory_fallback'
+    mode: string
     is_persistent: boolean
-    notice: string
-  }
-  external_services: {
-    geocoding: string
-    routing: string
-    dispatch: string
+    reason: string | null
+    notice?: string | null
+    database_name?: string | null
+    indexes_ready?: boolean
+    collections: string[]
   }
 }

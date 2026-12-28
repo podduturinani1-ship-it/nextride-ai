@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Bike,
   Briefcase,
+  CalendarClock,
   Car,
   CarFront,
   Check,
@@ -16,13 +17,17 @@ import {
   ShieldCheck,
   Split,
   Star,
+  Tag,
   TrainFront,
+  UserPlus,
   Users,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { locationApi } from '../../services/locationApi'
 import { metroApi } from '../../services/metroApi'
+import { promotionsApi } from '../../services/promotionsApi'
 import { passengerApi, rideApi } from '../../services/rideApi'
 import { twoStageApi } from '../../services/twoStageApi'
 import type {
@@ -30,7 +35,10 @@ import type {
   FareEstimateResponse,
   LocationPoint,
   PassengerUser,
+  PromoValidationResponse,
+  PromotionItem,
   RideCategoryId,
+  RiderDetails,
   RouteInfo,
 } from '../../types'
 import type { Journey, MetroPlanOption, MultimodalPlanResponse } from '../../types/metro'
@@ -79,13 +87,41 @@ type BookingStep = 'locations' | 'options' | 'vehicles'
 function VehicleIcon({ id, className }: { id: RideCategoryId; className?: string }) {
   switch (id) {
     case 'bike':
+    case 'scooter':
       return <Bike className={className} strokeWidth={1.5} />
     case 'auto':
+    case 'auto_priority':
       return <CarFront className={className} strokeWidth={1.5} />
-    case 'economy':
-      return <Car className={className} strokeWidth={1.5} />
     case 'premium':
+    case 'sedan':
+    case 'suv':
       return <Crown className={className} strokeWidth={1.5} />
+    case 'xl':
+    case 'economy':
+    case 'economy_non_ac':
+    default:
+      return <Car className={className} strokeWidth={1.5} />
+  }
+}
+
+const GROUP_ORDER = ['two_wheeler', 'three_wheeler', 'economy', 'premium', 'large']
+
+function buildIstIsoFromInputs(dateStr: string, timeStr: string): string | null {
+  if (!dateStr || !timeStr) return null
+  // Asia/Kolkata is fixed UTC+05:30 (no DST)
+  const local = `${dateStr}T${timeStr}:00+05:30`
+  const dt = new Date(local)
+  if (Number.isNaN(dt.getTime())) return null
+  return dt.toISOString()
+}
+
+function defaultScheduleDateTime(): { date: string; time: string } {
+  const istMs = Date.now() + (60 + 330) * 60_000 // +1h from now shifted to IST wall clock
+  const ist = new Date(istMs)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return {
+    date: `${ist.getUTCFullYear()}-${pad(ist.getUTCMonth() + 1)}-${pad(ist.getUTCDate())}`,
+    time: `${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())}`,
   }
 }
 
@@ -126,6 +162,25 @@ export function UnifiedBookingPanel({
   const [twoStageRes, setTwoStageRes] = useState<TwoStagePlanResponse | null>(null)
   const [recentPlaces, setRecentPlaces] = useState<LocationPoint[]>(() => getRecentDestinations())
   const [savingPlaceAddr, setSavingPlaceAddr] = useState<string | null>(null)
+
+  // Pickup now / Schedule (Asia/Kolkata -> persisted UTC)
+  const [scheduleMode, setScheduleMode] = useState<'now' | 'later'>('now')
+  const [schedDate, setSchedDate] = useState(() => defaultScheduleDateTime().date)
+  const [schedTime, setSchedTime] = useState(() => defaultScheduleDateTime().time)
+
+  // Ride for me / someone else
+  const [riderMode, setRiderMode] = useState<'self' | 'other'>('self')
+  const [guestName, setGuestName] = useState('')
+  const [guestCountryCode, setGuestCountryCode] = useState('+91')
+  const [guestPhone, setGuestPhone] = useState('')
+
+  // Promotions (strictly real DB offers)
+  const [promoOpen, setPromoOpen] = useState(false)
+  const [promoList, setPromoList] = useState<PromotionItem[]>([])
+  const [promoCodeInput, setPromoCodeInput] = useState('')
+  const [appliedPromo, setAppliedPromo] = useState<PromoValidationResponse | null>(null)
+  const [promoLoading, setPromoLoading] = useState(false)
+  const [promoError, setPromoError] = useState<string | null>(null)
 
   const autoGpsAttemptedRef = useRef(false)
   const autoOptionsDoneRef = useRef(false)
@@ -335,6 +390,8 @@ export function UnifiedBookingPanel({
 
   const handleSelectVehicle = async (cat: RideCategoryId) => {
     setSelectedCategory(cat)
+    setAppliedPromo(null)
+    setPromoError(null)
     if (!pickup || !destination) return
 
     if (selectedMode === 'metro') {
@@ -391,6 +448,43 @@ export function UnifiedBookingPanel({
     }
   }
 
+  useEffect(() => {
+    if (!promoOpen || !directRes) return
+    const catFare =
+      directRes.categories.find((c) => c.id === selectedCategory)?.estimated_fare ?? undefined
+    promotionsApi
+      .list({ category: selectedCategory, fare: catFare })
+      .then((res) => setPromoList(res.promotions))
+      .catch(() => setPromoList([]))
+  }, [promoOpen, selectedCategory, directRes])
+
+  const handleApplyPromo = async (codeOverride?: string) => {
+    const code = (codeOverride ?? promoCodeInput).trim().toUpperCase()
+    if (!code) {
+      setPromoError('Enter a promotion code.')
+      return
+    }
+    if (!user) {
+      setPromoError('Sign in to validate and apply a promotion code.')
+      return
+    }
+    const baseFare =
+      directRes?.categories.find((c) => c.id === selectedCategory)?.estimated_fare ?? 0
+    setPromoLoading(true)
+    setPromoError(null)
+    try {
+      const res = await promotionsApi.validate(code, selectedCategory, baseFare)
+      setAppliedPromo(res)
+      setPromoCodeInput(res.promotion.code)
+      showToast(`Applied ${res.promotion.code} (-₹${res.discount_amount})`, 'success')
+    } catch (err) {
+      setAppliedPromo(null)
+      setPromoError(err instanceof Error ? err.message : 'Invalid promotion code.')
+    } finally {
+      setPromoLoading(false)
+    }
+  }
+
   const handleConfirmBooking = async () => {
     if (!pickup || !destination) return
     if (!user) {
@@ -409,11 +503,48 @@ export function UnifiedBookingPanel({
       return
     }
 
+    let scheduledIso: string | undefined
+    if (selectedMode === 'direct' && scheduleMode === 'later') {
+      const iso = buildIstIsoFromInputs(schedDate, schedTime)
+      if (!iso) {
+        setErrorMsg('Choose a valid pickup date and time (Asia/Kolkata).')
+        return
+      }
+      scheduledIso = iso
+    }
+
+    let riderDetails: RiderDetails | undefined
+    if (selectedMode === 'direct' && riderMode === 'other') {
+      if (guestName.trim().length < 2) {
+        setErrorMsg("Enter the rider's name (at least 2 characters).")
+        return
+      }
+      if (!/^\d{7,15}$/.test(guestPhone.replace(/\D/g, ''))) {
+        setErrorMsg("Enter a valid mobile number for the rider.")
+        return
+      }
+      riderDetails = {
+        is_self: false,
+        name: guestName.trim(),
+        country_code: guestCountryCode.trim() || '+91',
+        phone: guestPhone.trim(),
+      }
+    }
+
     setBookingLoading(true)
     setErrorMsg(null)
     try {
       if (selectedMode === 'direct') {
-        const res = await rideApi.create(pickup, destination, selectedCategory)
+        const res = await rideApi.create(pickup, destination, selectedCategory, {
+          scheduled_for: scheduledIso,
+          rider_details: riderDetails,
+          promo_code: appliedPromo?.promotion.code,
+        })
+        if (res.booking.status === 'scheduled') {
+          showToast(`Ride scheduled: ${res.booking.booking_code}`, 'success')
+          navigate('/activity')
+          return
+        }
         showToast(`Ride booked: ${res.booking.booking_code}`, 'success')
         onDirectBooked(res.booking)
       } else if (selectedMode === 'metro') {
@@ -491,6 +622,124 @@ export function UnifiedBookingPanel({
       {/* STEP 1: Connected Pickup / Destination Planner (Signature Route-Node Grammar) */}
       {step === 'locations' && (
         <div className="space-y-4">
+          {/* Pickup now / Schedule & Rider selector (Uber-inspired pills) */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-[9px] border border-[var(--nr-border)] bg-[var(--nr-bg)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setScheduleMode('now')}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 font-medium transition-colors ${
+                  scheduleMode === 'now'
+                    ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                    : 'text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" strokeWidth={1.6} />
+                Pickup now
+              </button>
+              <button
+                type="button"
+                onClick={() => setScheduleMode('later')}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 font-medium transition-colors ${
+                  scheduleMode === 'later'
+                    ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                    : 'text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
+                }`}
+              >
+                <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.6} />
+                Schedule
+              </button>
+            </div>
+
+            <div className="inline-flex rounded-[9px] border border-[var(--nr-border)] bg-[var(--nr-bg)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setRiderMode('self')}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 font-medium transition-colors ${
+                  riderMode === 'self'
+                    ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                    : 'text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
+                }`}
+              >
+                For me
+              </button>
+              <button
+                type="button"
+                onClick={() => setRiderMode('other')}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 font-medium transition-colors ${
+                  riderMode === 'other'
+                    ? 'bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                    : 'text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5" strokeWidth={1.6} />
+                Someone else
+              </button>
+            </div>
+          </div>
+
+          {scheduleMode === 'later' && (
+            <div className="space-y-2 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-[var(--nr-text)]">Scheduled pickup</span>
+                <span className="font-mono text-[11px] text-[var(--nr-muted)]">Asia/Kolkata (IST)</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  value={schedDate}
+                  onChange={(e) => setSchedDate(e.target.value)}
+                  aria-label="Pickup date"
+                  className="h-9 rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-2.5 text-xs text-[var(--nr-text)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+                />
+                <input
+                  type="time"
+                  value={schedTime}
+                  onChange={(e) => setSchedTime(e.target.value)}
+                  aria-label="Pickup time"
+                  className="h-9 rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-2.5 text-xs text-[var(--nr-text)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+                />
+              </div>
+              <p className="text-[11px] text-[var(--nr-muted)]">
+                Stored in UTC. Driver matching opens 15 minutes before pickup using real nearby GPS drivers (no driver promised before acceptance).
+              </p>
+            </div>
+          )}
+
+          {riderMode === 'other' && (
+            <div className="space-y-2 rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3">
+              <p className="text-xs font-medium text-[var(--nr-text)]">Rider details (booked by you)</p>
+              <input
+                type="text"
+                placeholder="Rider full name"
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                aria-label="Rider full name"
+                className="h-9 w-full rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-2.5 text-xs text-[var(--nr-text)] placeholder:text-[var(--nr-muted)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={guestCountryCode}
+                  onChange={(e) => setGuestCountryCode(e.target.value)}
+                  aria-label="Country calling code"
+                  className="h-9 w-20 rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-2.5 font-mono text-xs text-[var(--nr-text)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+                />
+                <input
+                  type="tel"
+                  placeholder="Mobile number"
+                  value={guestPhone}
+                  onChange={(e) => setGuestPhone(e.target.value)}
+                  aria-label="Rider mobile number"
+                  className="h-9 flex-1 rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-2.5 font-mono text-xs text-[var(--nr-text)] placeholder:text-[var(--nr-muted)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+                />
+              </div>
+              <p className="text-[11px] text-[var(--nr-muted)]">
+                Not SMS-verified. Your account remains the booking owner. Phone is shared with the assigned driver only during an active ride.
+              </p>
+            </div>
+          )}
+
           <div className="flex min-w-0 items-stretch rounded-xl border border-[var(--nr-border-focus)] bg-[var(--nr-bg)] px-3 py-1">
             <div className="flex flex-col items-center py-4 pr-2" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-[#4cc38a]" />
@@ -845,77 +1094,219 @@ export function UnifiedBookingPanel({
             </div>
           )}
 
-          <div className="space-y-2">
-            {directRes.categories.map((cat) => {
-              const selected = selectedCategory === cat.id
-              const displayedFare =
-                selectedMode === 'direct'
-                  ? cat.estimated_fare
-                  : selectedMode === 'metro' && selected && metroRes?.metro_plan
-                    ? metroRes.metro_plan.total_fare
-                    : selectedMode === 'two_stage' && selected && twoStageRes?.two_stage_plan
-                      ? twoStageRes.two_stage_plan.combined_fare
-                      : null
+          <div className="max-h-[340px] space-y-4 overflow-y-auto pr-0.5">
+            {GROUP_ORDER.map((groupId) => {
+              const items = directRes.categories.filter((c) => (c.group || 'economy') === groupId)
+              if (items.length === 0) return null
+              const label = items[0].group_label || groupId
               return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => void handleSelectVehicle(cat.id)}
-                  className={`flex w-full items-center gap-3.5 rounded-xl border p-3.5 text-left transition-colors ${
-                    selected
-                      ? 'border-[var(--nr-border-focus)] bg-[var(--nr-raised)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
-                      : 'border-[var(--nr-border)] bg-[var(--nr-bg)] hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-card)]'
-                  }`}
-                >
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border ${
-                      selected
-                        ? 'border-[var(--nr-border)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
-                        : 'border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]'
-                    }`}
-                  >
-                    <VehicleIcon id={cat.id} className="h-[18px] w-[18px]" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[var(--nr-text)]">{cat.name}</span>
-                      <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--nr-muted)] tabular-nums">
-                        <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        {cat.capacity}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-[var(--nr-muted)]">{cat.description}</p>
-                    <p className="mt-0.5 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
-                      {cat.online_drivers_count > 0
-                        ? `${cat.online_drivers_count} nearby`
-                        : 'No drivers nearby'}
-                      {selectedMode === 'direct'
-                        ? ` · ~${formatDuration(cat.duration_min)} est.`
+                <div key={groupId} className="space-y-2">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--nr-muted)]">
+                    {label}
+                  </p>
+                  {items.map((cat) => {
+                    const selected = selectedCategory === cat.id
+                    const baseDisplayedFare =
+                      selectedMode === 'direct'
+                        ? cat.estimated_fare
                         : selectedMode === 'metro' && selected && metroRes?.metro_plan
-                          ? ` · ~${formatDuration(metroRes.metro_plan.total_time_min)} est.`
+                          ? metroRes.metro_plan.total_fare
                           : selectedMode === 'two_stage' && selected && twoStageRes?.two_stage_plan
-                            ? ` · ~${formatDuration(twoStageRes.two_stage_plan.combined_time_min)} est.`
-                            : ''}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {updatingModeFare && selected ? (
-                      <Loader2
-                        className="h-4 w-4 animate-spin text-[var(--nr-muted)]"
-                        strokeWidth={1.5}
-                      />
-                    ) : displayedFare !== null ? (
-                      <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
-                        {formatCurrency(displayedFare)}
-                      </p>
-                    ) : (
-                      <p className="text-xs font-medium text-[var(--nr-muted)]">Select</p>
-                    )}
-                  </div>
-                </button>
+                            ? twoStageRes.two_stage_plan.combined_fare
+                            : null
+                    const finalDisplayedFare =
+                      selectedMode === 'direct' && selected && appliedPromo
+                        ? appliedPromo.final_estimated_fare
+                        : baseDisplayedFare
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => void handleSelectVehicle(cat.id)}
+                        className={`flex w-full items-center gap-3.5 rounded-xl border p-3 text-left transition-colors ${
+                          selected
+                            ? 'border-[var(--nr-border-focus)] bg-[var(--nr-raised)] shadow-[inset_0_1px_0_var(--nr-raised-inset)]'
+                            : 'border-[var(--nr-border)] bg-[var(--nr-bg)] hover:border-[var(--nr-border-strong)] hover:bg-[var(--nr-card)]'
+                        }`}
+                      >
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border ${
+                            selected
+                              ? 'border-[var(--nr-border)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
+                              : 'border-[var(--nr-border-subtle)] bg-[var(--nr-raised)] text-[var(--nr-secondary)]'
+                          }`}
+                        >
+                          <VehicleIcon id={cat.id} className="h-[18px] w-[18px]" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-[var(--nr-text)]">
+                              {cat.name}
+                            </span>
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--nr-muted)] tabular-nums">
+                              <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              {cat.capacity}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-[var(--nr-muted)]">
+                            {cat.description}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
+                            {cat.online_drivers_count > 0
+                              ? `${cat.online_drivers_count} nearby`
+                              : 'No drivers nearby'}
+                            {selectedMode === 'direct'
+                              ? ` · ~${formatDuration(cat.duration_min)} trip`
+                              : selectedMode === 'metro' && selected && metroRes?.metro_plan
+                                ? ` · ~${formatDuration(metroRes.metro_plan.total_time_min)} est.`
+                                : selectedMode === 'two_stage' &&
+                                    selected &&
+                                    twoStageRes?.two_stage_plan
+                                  ? ` · ~${formatDuration(twoStageRes.two_stage_plan.combined_time_min)} est.`
+                                  : ''}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          {updatingModeFare && selected ? (
+                            <Loader2
+                              className="h-4 w-4 animate-spin text-[var(--nr-muted)]"
+                              strokeWidth={1.5}
+                            />
+                          ) : finalDisplayedFare !== null ? (
+                            <p className="font-mono text-base font-medium text-[var(--nr-text)] tabular-nums">
+                              {formatCurrency(finalDisplayedFare)}
+                            </p>
+                          ) : (
+                            <p className="text-xs font-medium text-[var(--nr-muted)]">Select</p>
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
               )
             })}
           </div>
+
+          {/* Genuine promotions panel (Direct Ride only; zero fake discounts) */}
+          {selectedMode === 'direct' && (
+            <div className="rounded-xl border border-[var(--nr-border)] bg-[var(--nr-bg)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPromoOpen((v) => !v)}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-[var(--nr-text)]"
+                >
+                  <Tag className="h-3.5 w-3.5 text-[var(--nr-secondary)]" strokeWidth={1.6} />
+                  {appliedPromo
+                    ? `Promo ${appliedPromo.promotion.code} applied (-₹${appliedPromo.discount_amount})`
+                    : 'Apply promotion'}
+                </button>
+                {appliedPromo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedPromo(null)
+                      setPromoCodeInput('')
+                      setPromoError(null)
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-[var(--nr-muted)] hover:text-[var(--nr-text)]"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    Remove
+                  </button>
+                )}
+              </div>
+
+              {promoOpen && (
+                <div className="mt-3 space-y-2.5">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={promoCodeInput}
+                      onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                      placeholder="Enter promo code"
+                      aria-label="Promotion code"
+                      className="h-9 flex-1 rounded-[8px] border border-[var(--nr-border-mid)] bg-[var(--nr-card)] px-2.5 font-mono text-xs uppercase text-[var(--nr-text)] placeholder:normal-case placeholder:text-[var(--nr-muted)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={promoLoading}
+                      onClick={() => void handleApplyPromo()}
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                  {promoError && (
+                    <p className="text-[11px] text-[var(--nr-warning-text)]">{promoError}</p>
+                  )}
+                  {promoList.length === 0 ? (
+                    <p className="text-[11px] text-[var(--nr-muted)]">
+                      No active offers right now.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {promoList.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => void handleApplyPromo(p.code)}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--nr-border-subtle)] bg-[var(--nr-card)] px-2.5 py-2 text-left text-xs hover:border-[var(--nr-border-strong)]"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-mono font-medium text-[var(--nr-text)]">{p.code}</p>
+                            <p className="truncate text-[11px] text-[var(--nr-muted)]">
+                              {p.title}
+                              {p.min_fare > 0 ? ` · Min ₹${p.min_fare}` : ''}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-mono text-[11px] text-[var(--nr-positive-text)]">
+                            {p.discount_type === 'percent'
+                              ? `${p.discount_value}% off`
+                              : `₹${p.discount_value} off`}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {appliedPromo && (
+                <div className="mt-2.5 space-y-1 border-t border-[var(--nr-border-subtle)] pt-2 font-mono text-[11px] tabular-nums">
+                  <div className="flex justify-between text-[var(--nr-secondary)]">
+                    <span>Estimated fare</span>
+                    <span>{formatCurrency(appliedPromo.original_fare)}</span>
+                  </div>
+                  <div className="flex justify-between text-[var(--nr-positive-text)]">
+                    <span>Discount ({appliedPromo.promotion.code})</span>
+                    <span>-{formatCurrency(appliedPromo.discount_amount)}</span>
+                  </div>
+                  <div className="flex justify-between font-medium text-[var(--nr-text)]">
+                    <span>Final estimate</span>
+                    <span>{formatCurrency(appliedPromo.final_estimated_fare)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Review summary for scheduled / ride-for-someone-else */}
+          {selectedMode === 'direct' && (scheduleMode === 'later' || riderMode === 'other') && (
+            <div className="space-y-1 rounded-xl border border-[var(--nr-border-subtle)] bg-[var(--nr-bg)] px-3 py-2.5 text-xs text-[var(--nr-secondary)]">
+              {scheduleMode === 'later' && (
+                <p>
+                  Scheduled pickup: <span className="font-medium text-[var(--nr-text)]">{schedDate} {schedTime} IST</span> (Asia/Kolkata)
+                </p>
+              )}
+              {riderMode === 'other' && guestName.trim() && (
+                <p>
+                  Rider: <span className="font-medium text-[var(--nr-text)]">{guestName.trim()}</span> ({guestCountryCode} {guestPhone}) · Not verified
+                </p>
+              )}
+            </div>
+          )}
 
           {errorMsg && <StatusBanner variant="warning">{errorMsg}</StatusBanner>}
 
@@ -934,7 +1325,9 @@ export function UnifiedBookingPanel({
             {!user
               ? 'Sign in & confirm'
               : selectedMode === 'direct'
-                ? `Confirm ${activeDirectCat?.name || 'ride'}`
+                ? scheduleMode === 'later'
+                  ? `Schedule ${activeDirectCat?.name || 'ride'}`
+                  : `Confirm ${activeDirectCat?.name || 'ride'}`
                 : selectedMode === 'metro'
                   ? 'Book Metro + Ride'
                   : 'Request both drivers'}

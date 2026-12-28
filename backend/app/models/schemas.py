@@ -133,10 +133,17 @@ def sanitize_booking(
         "duration_min": booking["duration_min"],
         "route_source": booking.get("route_source", "estimated"),
         "fare_estimated": booking["fare_estimated"],
+        "original_fare": booking.get("original_fare"),
+        "discount_amount": booking.get("discount_amount", 0),
+        "promo_code": booking.get("promo_code"),
         "fare_final": booking.get("fare_final"),
         "currency": booking.get("currency", "INR"),
         "assignment_mode": booking.get("assignment_mode", "real_gps_dispatch"),
         "fare_is_simulated": True,
+        "scheduled_for_utc": booking.get("scheduled_for_utc"),
+        "scheduled_timezone": booking.get("scheduled_timezone"),
+        "dispatch_window_minutes": booking.get("dispatch_window_minutes"),
+        "dispatch_triggered_at": booking.get("dispatch_triggered_at"),
         "status_history": booking.get("status_history", []),
         "created_at": booking.get("created_at"),
         "updated_at": booking.get("updated_at"),
@@ -147,6 +154,22 @@ def sanitize_booking(
         "early_dropoff_request": booking.get("early_dropoff_request"),
         "segments": booking.get("segments", []),  # Reserved for future multimodal/two-stage trips
     }
+    raw_rider = booking.get("rider_details")
+    if isinstance(raw_rider, dict) and not raw_rider.get("is_self", True):
+        payload["rider_details"] = {
+            "is_self": False,
+            "name": raw_rider.get("name"),
+            "country_code": raw_rider.get("country_code", "+91"),
+            "phone_masked": mask_phone(raw_rider.get("phone")),
+            "phone": (
+                raw_rider.get("phone")
+                if viewer_role == "passenger" or reveal_contact
+                else None
+            ),
+            "verified": False,
+        }
+    else:
+        payload["rider_details"] = {"is_self": True}
     if viewer_role == "passenger":
         payload["driver"] = sanitize_driver_for_passenger(
             driver_doc,

@@ -1,4 +1,5 @@
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, Database, Info, X } from 'lucide-react'
 
 interface StatusBannerProps {
@@ -87,7 +88,7 @@ export function Modal({
   children: React.ReactNode
 }) {
   if (!open) return null
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[950] flex items-end justify-center bg-[var(--nr-backdrop)] p-0 sm:items-center sm:p-4"
       onClick={onClose}
@@ -112,6 +113,7 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

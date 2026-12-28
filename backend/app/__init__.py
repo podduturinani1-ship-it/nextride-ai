@@ -14,6 +14,7 @@ from .routes.locations import locations_bp
 from .routes.metro import journeys_bp, metro_bp
 from .routes.notifications import notifications_bp
 from .routes.parcels import parcels_bp
+from .routes.promotions import promotions_bp
 from .routes.two_stage import two_stage_bp
 from .routes.passenger import passenger_bp
 from .routes.reviews import reviews_bp
@@ -66,6 +67,7 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(rides_bp, url_prefix="/api/rides")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
     app.register_blueprint(parcels_bp, url_prefix="/api/parcels")
+    app.register_blueprint(promotions_bp, url_prefix="/api/promotions")
     app.register_blueprint(metro_bp, url_prefix="/api/metro")
     app.register_blueprint(journeys_bp, url_prefix="/api/journeys")
     app.register_blueprint(two_stage_bp, url_prefix="/api/two-stage")

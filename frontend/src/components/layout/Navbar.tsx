@@ -1,10 +1,11 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Bookmark, Grid2X2, Home, LogOut, Menu, User, X } from 'lucide-react'
+import { Bookmark, Grid2X2, Home, Menu, User, X } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { ThemeToggle } from '../common/ThemeToggle'
 import { NotificationBell } from '../common/NotificationBell'
+import { ProfileMenu } from '../common/ProfileMenu'
 
 export function BrandLogo() {
   return (
@@ -138,27 +139,7 @@ export function Navbar() {
               </Link>
             </>
           ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                to={user.role === 'driver' ? '/driver' : '/account'}
-                className="flex items-center gap-2 rounded-[8px] border border-[var(--nr-border)] bg-[var(--nr-card)] px-3 py-1.5 text-sm font-medium text-[var(--nr-text)] transition-colors hover:bg-[var(--nr-raised)]"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--nr-raised)] text-xs font-medium text-[var(--nr-text)]">
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
-                <span>{user.name.split(' ')[0]}</span>
-                <span className="text-xs text-[var(--nr-muted)]">{user.role === 'driver' ? 'Driver' : 'Passenger'}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--nr-muted)] transition-colors hover:bg-[var(--nr-card)] hover:text-[var(--nr-text)]"
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut className="h-4 w-4" strokeWidth={1.5} />
-              </button>
-            </div>
+            <ProfileMenu />
           )}
         </div>
 

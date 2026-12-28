@@ -9,6 +9,8 @@ import requests
 from .fare_service import haversine_km
 from .service_area import (
     SERVICE_AREA_ERROR_MESSAGE,
+    TELANGANA_SEARCH_VIEWBOX,
+    find_service_zone,
     get_service_area_config,
     is_within_service_area,
     validate_trip_service_area,
@@ -43,13 +45,16 @@ def _set_cached(cache: Dict[str, Any], key: str, value: Any):
 def _format_nominatim_item(item: Dict[str, Any]) -> Dict[str, Any]:
     lat = round(float(item["lat"]), 6)
     lng = round(float(item["lon"]), 6)
+    zone = find_service_zone(lat, lng)
     return {
         "display_name": item.get("display_name", ""),
         "short_name": _short_label(item),
         "lat": lat,
         "lng": lng,
         "type": item.get("type", ""),
-        "in_service_area": is_within_service_area(lat, lng),
+        "in_service_area": zone is not None,
+        "zone_id": zone["id"] if zone else None,
+        "zone_name": zone["name"] if zone else None,
     }
 
 
@@ -76,13 +81,12 @@ def search_places(query: str, limit: int = 5) -> Dict[str, Any]:
     base_url = current_app.config["NOMINATIM_BASE_URL"]
     headers = {"User-Agent": current_app.config["NOMINATIM_USER_AGENT"]}
     timeout = current_app.config["EXTERNAL_HTTP_TIMEOUT"]
-    area = get_service_area_config()
-    b = area["bounds"]
+    b = TELANGANA_SEARCH_VIEWBOX
     viewbox = f"{b['min_lng']},{b['max_lat']},{b['max_lng']},{b['min_lat']}"
     max_results = max(1, min(limit, 8))
 
     try:
-        # 1. Search strictly within Hyderabad operating bounds first
+        # 1. Search across Telangana first (landmarks, colleges, hospitals, stations, English/Telugu)
         resp = requests.get(
             f"{base_url}/search",
             params={

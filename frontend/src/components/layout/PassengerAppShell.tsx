@@ -5,6 +5,7 @@ import { usePassengerActiveRide } from '../../context/PassengerActiveRideContext
 import { BrandLogo } from './Navbar'
 import { ThemeToggle } from '../common/ThemeToggle'
 import { NotificationBell } from '../common/NotificationBell'
+import { ProfileMenu } from '../common/ProfileMenu'
 
 export function PassengerAppShell({
   children,
@@ -27,6 +28,7 @@ export function PassengerAppShell({
         <div className="flex items-center gap-1.5">
           <NotificationBell />
           <ThemeToggle />
+          <ProfileMenu compact />
         </div>
       </div>
       {activeSummary && !onActiveScreen && (

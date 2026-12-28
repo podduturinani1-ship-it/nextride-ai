@@ -253,6 +253,8 @@ class DataStore:
         ride_reviews: Optional[CollectionRepository] = None,
         notifications: Optional[CollectionRepository] = None,
         parcels: Optional[CollectionRepository] = None,
+        promotions: Optional[CollectionRepository] = None,
+        promo_redemptions: Optional[CollectionRepository] = None,
         reason: Optional[str] = None,
         database_name: Optional[str] = None,
         indexes_ready: bool = False,
@@ -274,6 +276,8 @@ class DataStore:
             "ride_reviews",
             "notifications",
             "parcels",
+            "promotions",
+            "promo_redemptions",
         )
         self.users = users
         self.drivers = drivers
@@ -305,4 +309,14 @@ class DataStore:
             parcels
             if parcels is not None
             else InMemoryCollectionRepository(unique_fields=("parcel_code",))
+        )
+        self.promotions = (
+            promotions
+            if promotions is not None
+            else InMemoryCollectionRepository(unique_fields=("code",))
+        )
+        self.promo_redemptions = (
+            promo_redemptions
+            if promo_redemptions is not None
+            else InMemoryCollectionRepository()
         )

@@ -1,5 +1,5 @@
 import { apiRequest } from './api'
-import type { AuthUser, HealthResponse, RideCategoryId, UserRole } from '../types'
+import type { AuthUser, DriverVehicleType, HealthResponse, UserRole } from '../types'
 
 export interface RegisterPayload {
   role: UserRole
@@ -7,7 +7,7 @@ export interface RegisterPayload {
   email: string
   phone: string
   password: string
-  vehicle_type?: RideCategoryId
+  vehicle_type?: DriverVehicleType
   vehicle_model?: string
   vehicle_plate?: string
 }

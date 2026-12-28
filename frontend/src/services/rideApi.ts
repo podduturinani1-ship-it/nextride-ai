@@ -8,6 +8,7 @@ import type {
   NearbyDriversResponse,
   PassengerUser,
   RideCategoryId,
+  RiderDetails,
   SavedLocation,
 } from '../types'
 
@@ -19,10 +20,26 @@ export const rideApi = {
       auth: false,
     }),
 
-  create: (pickup: LocationPoint, destination: LocationPoint, category: RideCategoryId) =>
+  create: (
+    pickup: LocationPoint,
+    destination: LocationPoint,
+    category: RideCategoryId,
+    options?: {
+      scheduled_for?: string
+      rider_details?: RiderDetails
+      promo_code?: string
+    }
+  ) =>
     apiRequest<{ booking: Booking }>('/rides', {
       method: 'POST',
-      body: { pickup, destination, category },
+      body: {
+        pickup,
+        destination,
+        category,
+        ...(options?.scheduled_for ? { scheduled_for: options.scheduled_for } : {}),
+        ...(options?.rider_details ? { rider_details: options.rider_details } : {}),
+        ...(options?.promo_code ? { promo_code: options.promo_code } : {}),
+      },
     }),
 
   getById: (id: string) => apiRequest<{ booking: Booking }>(`/rides/${id}`),

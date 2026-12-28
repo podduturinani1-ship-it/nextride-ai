@@ -166,6 +166,28 @@ def ensure_indexes(db) -> None:
         name="idx_parcels_status_created",
     )
 
+    # Scheduled rides lookup index
+    db.bookings.create_index(
+        [("status", ASCENDING), ("scheduled_for_utc", ASCENDING)],
+        sparse=True,
+        name="idx_bookings_scheduled_dispatch",
+    )
+
+    # Genuine Promotions & Redemptions
+    db.promotions.create_index(
+        [("code", ASCENDING)],
+        unique=True,
+        name="uniq_promotions_code",
+    )
+    db.promotions.create_index(
+        [("is_active", ASCENDING), ("valid_until", ASCENDING)],
+        name="idx_promotions_active_expiry",
+    )
+    db.promo_redemptions.create_index(
+        [("promo_id", ASCENDING), ("user_id", ASCENDING)],
+        name="idx_promo_redemptions_promo_user",
+    )
+
 
 def init_datastore(config) -> DataStore:
     global _store, _mongo_client
@@ -197,6 +219,8 @@ def init_datastore(config) -> DataStore:
             ride_reviews=MongoCollectionRepository(db.ride_reviews),
             notifications=MongoCollectionRepository(db.notifications),
             parcels=MongoCollectionRepository(db.parcels),
+            promotions=MongoCollectionRepository(db.promotions),
+            promo_redemptions=MongoCollectionRepository(db.promo_redemptions),
             database_name=db_name,
             indexes_ready=True,
         )
@@ -239,6 +263,8 @@ def init_datastore(config) -> DataStore:
             ride_reviews=InMemoryCollectionRepository(unique_fields=("booking_id",)),
             notifications=InMemoryCollectionRepository(unique_fields=("event_key",)),
             parcels=InMemoryCollectionRepository(unique_fields=("parcel_code",)),
+            promotions=InMemoryCollectionRepository(unique_fields=("code",)),
+            promo_redemptions=InMemoryCollectionRepository(),
             reason=f"MongoDB unreachable: {safe_exc}",
             database_name=None,
             indexes_ready=False,

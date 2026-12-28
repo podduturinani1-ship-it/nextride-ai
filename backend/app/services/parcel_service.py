@@ -23,7 +23,7 @@ from .dispatch_service import (
 from .fare_service import haversine_km
 from .location_service import get_route
 from .notification_service import create_notification, notify_eligible_drivers_for_request
-from .service_area import validate_trip_service_area
+from .service_area import validate_route_geometry_coverage, validate_trip_service_area
 
 PARCEL_REQUESTED = "requested"
 PARCEL_ACCEPTED = "accepted"
@@ -54,7 +54,21 @@ PARCEL_SIZE_SPECS = {
         "base_fare": 35.0,
         "per_km_rate": 9.0,
         "min_fare": 45.0,
-        "eligible_vehicles": ["bike", "auto", "economy", "premium"],
+        "eligible_vehicles": [
+            "parcel_bike",
+            "parcel_scooter",
+            "parcel_auto",
+            "bike",
+            "scooter",
+            "auto",
+            "auto_priority",
+            "economy",
+            "economy_non_ac",
+            "sedan",
+            "premium",
+            "xl",
+            "suv",
+        ],
     },
     "medium": {
         "id": "medium",
@@ -64,7 +78,17 @@ PARCEL_SIZE_SPECS = {
         "base_fare": 55.0,
         "per_km_rate": 12.0,
         "min_fare": 75.0,
-        "eligible_vehicles": ["auto", "economy", "premium"],
+        "eligible_vehicles": [
+            "parcel_auto",
+            "auto",
+            "auto_priority",
+            "economy",
+            "economy_non_ac",
+            "sedan",
+            "premium",
+            "xl",
+            "suv",
+        ],
     },
     "large": {
         "id": "large",
@@ -74,7 +98,14 @@ PARCEL_SIZE_SPECS = {
         "base_fare": 85.0,
         "per_km_rate": 16.0,
         "min_fare": 120.0,
-        "eligible_vehicles": ["economy", "premium"],
+        "eligible_vehicles": [
+            "economy",
+            "economy_non_ac",
+            "sedan",
+            "premium",
+            "xl",
+            "suv",
+        ],
     },
 }
 
@@ -114,6 +145,7 @@ def estimate_parcel_fare(pickup: Dict[str, Any], destination: Dict[str, Any], si
         )
 
     route = get_route(p["lat"], p["lng"], d["lat"], d["lng"])
+    validate_route_geometry_coverage(p, d, route.get("coordinates"))
     spec = PARCEL_SIZE_SPECS[size_key]
     fare = round(max(spec["min_fare"], spec["base_fare"] + max(0.5, route["distance_km"]) * spec["per_km_rate"]))
 
@@ -260,6 +292,7 @@ def create_parcel(passenger_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
 
     instructions = str(data.get("instructions") or "").strip()[:300]
     route = get_route(pickup["lat"], pickup["lng"], destination["lat"], destination["lng"])
+    validate_route_geometry_coverage(pickup, destination, route.get("coordinates"))
     spec = PARCEL_SIZE_SPECS[size]
     fare_est = round(
         max(spec["min_fare"], spec["base_fare"] + max(0.5, route["distance_km"]) * spec["per_km_rate"])

@@ -8,7 +8,7 @@ import jwt
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import get_store
-from ..models.constants import VALID_ROLES, VALID_VEHICLE_TYPES
+from ..models.constants import VALID_DRIVER_VEHICLE_TYPES, VALID_ROLES
 from ..models.schemas import sanitize_driver_self, sanitize_user_self, utc_now_iso
 from ..repositories.store import DuplicateRecordError
 from ..utils.errors import APIError
@@ -84,9 +84,10 @@ def register_user(data: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
         raise APIError("A driver account with this email already exists.", 409, "EMAIL_EXISTS")
 
     vehicle_type = str(data.get("vehicle_type") or "").strip().lower()
-    if vehicle_type not in VALID_VEHICLE_TYPES:
+    if vehicle_type not in VALID_DRIVER_VEHICLE_TYPES:
+        allowed = ", ".join(sorted(VALID_DRIVER_VEHICLE_TYPES))
         raise APIError(
-            "Vehicle type must be bike, auto, economy, or premium.",
+            f"Unsupported vehicle type. Choose one of: {allowed}.",
             400,
             "INVALID_VEHICLE_TYPE",
         )

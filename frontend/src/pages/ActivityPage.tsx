@@ -108,6 +108,7 @@ function shortTime(iso: string): string {
 function isItemCancellable(item: ActivityItem): boolean {
   if (item.kind === 'direct') {
     return (
+      item.raw.status === 'scheduled' ||
       item.raw.status === 'requested' ||
       item.raw.status === 'assigned' ||
       item.raw.status === 'accepted'

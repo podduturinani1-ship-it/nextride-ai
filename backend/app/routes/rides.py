@@ -2,10 +2,12 @@
 
 from flask import Blueprint, g, jsonify, request
 from ..extensions import get_store
+from ..models.constants import PARCEL_VEHICLE_CATEGORIES, RIDE_CATEGORIES, VEHICLE_GROUPS
 from ..services.dispatch_service import count_eligible_live_drivers
 from ..services.fare_service import estimate_all_categories, haversine_km
 from ..services.location_service import get_route
-from ..services.service_area import validate_trip_service_area
+from ..services.scheduler_service import process_due_scheduled_rides
+from ..services.service_area import validate_route_geometry_coverage, validate_trip_service_area
 from ..services.ride_service import (
     cancel_booking,
     create_booking,
@@ -22,6 +24,29 @@ from ..utils.errors import APIError
 from ..utils.validators import require_json, validate_coordinates
 
 rides_bp = Blueprint("rides", __name__)
+
+
+@rides_bp.route("/categories", methods=["GET"])
+def list_vehicle_categories():
+    """Return complete grouped passenger vehicle catalogue and parcel-only categories."""
+    return (
+        jsonify(
+            {
+                "groups": VEHICLE_GROUPS,
+                "categories": list(RIDE_CATEGORIES.values()),
+                "parcel_categories": list(PARCEL_VEHICLE_CATEGORIES.values()),
+            }
+        ),
+        200,
+    )
+
+
+@rides_bp.route("/scheduled/dispatch-due", methods=["POST"])
+@auth_required()
+def trigger_due_scheduled():
+    """Idempotently promote scheduled rides whose dispatch window has opened."""
+    promoted = process_due_scheduled_rides()
+    return jsonify({"promoted": promoted, "count": len(promoted)}), 200
 
 
 @rides_bp.route("/estimate", methods=["POST"])
@@ -44,6 +69,11 @@ def estimate_fares():
         )
 
     route = get_route(p_lat, p_lng, d_lat, d_lng)
+    validate_route_geometry_coverage(
+        {"lat": p_lat, "lng": p_lng},
+        {"lat": d_lat, "lng": d_lng},
+        route.get("coordinates"),
+    )
     categories = estimate_all_categories(route["distance_km"], route["duration_min"])
 
     # Truthful count of online, free, fresh verified-GPS drivers within dispatch radius (10 km)

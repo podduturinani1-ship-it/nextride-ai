@@ -90,6 +90,9 @@ export function ActiveTripCard({
                 {booking.booking_code}
               </span>
               {leg.isMultimodal && <Badge variant={leg.isPrimaryVariant}>{leg.badge}</Badge>}
+              {booking.rider_details && !booking.rider_details.is_self && booking.rider_details.name && (
+                <Badge variant="warning">Rider: {booking.rider_details.name}</Badge>
+              )}
             </div>
             <h2 className="mt-1 text-lg font-medium text-[var(--nr-text)]">
               {isBeforeStart ? 'Head to pickup' : 'Head to drop-off'}

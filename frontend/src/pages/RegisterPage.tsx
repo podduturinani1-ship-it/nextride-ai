@@ -3,7 +3,23 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Car, Mail, Phone, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import type { RideCategoryId, UserRole } from '../types'
+import type { DriverVehicleType, UserRole } from '../types'
+
+const DRIVER_VEHICLE_OPTIONS: Array<{ id: DriverVehicleType; label: string; group: string }> = [
+  { id: 'bike', label: 'Bike', group: 'Passenger' },
+  { id: 'scooter', label: 'Scooter', group: 'Passenger' },
+  { id: 'auto', label: 'Auto', group: 'Passenger' },
+  { id: 'auto_priority', label: 'Auto Priority', group: 'Passenger' },
+  { id: 'economy', label: 'Economy AC', group: 'Passenger' },
+  { id: 'economy_non_ac', label: 'Economy Non-AC', group: 'Passenger' },
+  { id: 'sedan', label: 'Sedan', group: 'Passenger' },
+  { id: 'premium', label: 'Premier', group: 'Passenger' },
+  { id: 'xl', label: 'XL', group: 'Passenger' },
+  { id: 'suv', label: 'SUV', group: 'Passenger' },
+  { id: 'parcel_bike', label: 'Parcel Bike', group: 'Parcel only' },
+  { id: 'parcel_scooter', label: 'Parcel Scooter', group: 'Parcel only' },
+  { id: 'parcel_auto', label: 'Parcel Auto', group: 'Parcel only' },
+]
 import { Input } from '../components/common/Input'
 import { Button } from '../components/common/Button'
 import { StatusBanner } from '../components/common/Feedback'
@@ -20,7 +36,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
-  const [vehicleType, setVehicleType] = useState<RideCategoryId>('economy')
+  const [vehicleType, setVehicleType] = useState<DriverVehicleType>('economy')
   const [vehicleModel, setVehicleModel] = useState('')
   const [vehiclePlate, setVehiclePlate] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -155,25 +171,33 @@ export function RegisterPage() {
           {role === 'driver' && (
             <div className="space-y-3 border-t border-[var(--nr-border-subtle)] pt-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-[var(--nr-text)]">
+                <label
+                  htmlFor="driver-vehicle-type"
+                  className="mb-2 block text-sm font-medium text-[var(--nr-text)]"
+                >
                   Vehicle category
                 </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {(['bike', 'auto', 'economy', 'premium'] as RideCategoryId[]).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setVehicleType(cat)}
-                      className={`h-9 rounded-[8px] border text-xs font-medium capitalize transition-colors ${
-                        vehicleType === cat
-                          ? 'border-[var(--nr-border-strong)] bg-[var(--nr-accent)] text-[var(--nr-accent-fg)]'
-                          : 'border-[var(--nr-border)] bg-[var(--nr-bg)] text-[var(--nr-secondary)] hover:text-[var(--nr-text)]'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
+                <select
+                  id="driver-vehicle-type"
+                  value={vehicleType}
+                  onChange={(e) => setVehicleType(e.target.value as DriverVehicleType)}
+                  className="h-11 w-full rounded-[10px] border border-[var(--nr-border-mid)] bg-[var(--nr-bg)] px-3 text-sm text-[var(--nr-text)] focus:border-[var(--nr-border-focus)] focus:outline-none"
+                >
+                  <optgroup label="Passenger rides">
+                    {DRIVER_VEHICLE_OPTIONS.filter((v) => v.group === 'Passenger').map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Parcel delivery only">
+                    {DRIVER_VEHICLE_OPTIONS.filter((v) => v.group === 'Parcel only').map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
               </div>
               <Input
                 label="Vehicle model"

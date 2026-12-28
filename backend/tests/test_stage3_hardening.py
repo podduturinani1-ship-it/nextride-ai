@@ -91,6 +91,8 @@ class Stage3HardeningTestCase(unittest.TestCase):
                 "ride_reviews",
                 "notifications",
                 "parcels",
+                "promotions",
+                "promo_redemptions",
             },
         )
         self.assertNotIn("27099", str(body))

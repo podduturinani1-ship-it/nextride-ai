@@ -2,7 +2,11 @@
 
 from flask import Blueprint, jsonify, request
 from ..services.location_service import get_route, reverse_geocode, search_places
-from ..services.service_area import get_service_area_config, validate_trip_service_area
+from ..services.service_area import (
+    get_service_area_config,
+    validate_route_geometry_coverage,
+    validate_trip_service_area,
+)
 from ..utils.errors import APIError
 from ..utils.validators import require_json, validate_coordinates
 
@@ -46,4 +50,9 @@ def route():
     )
     validate_trip_service_area({"lat": p_lat, "lng": p_lng}, {"lat": d_lat, "lng": d_lng})
     result = get_route(p_lat, p_lng, d_lat, d_lng)
+    validate_route_geometry_coverage(
+        {"lat": p_lat, "lng": p_lng},
+        {"lat": d_lat, "lng": d_lng},
+        result.get("coordinates"),
+    )
     return jsonify(result), 200

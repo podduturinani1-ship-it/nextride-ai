@@ -103,7 +103,7 @@ class NextRideAPITestCase(unittest.TestCase):
         )
         self.assertEqual(est.status_code, 200, est.get_json())
         cats = est.get_json()["categories"]
-        self.assertEqual(len(cats), 4)
+        self.assertEqual(len(cats), 10)
         self.assertTrue(est.get_json()["fare_is_simulated"])
 
         # 2. Passenger books economy ride -> stays 'requested' until a driver explicitly accepts

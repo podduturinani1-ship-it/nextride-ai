@@ -1,14 +1,30 @@
 import type { LocationPoint } from '../types'
 
 export const SERVICE_AREA_MESSAGE =
-  'NextRide is currently available in Hyderabad and selected surrounding areas. This location is outside our service area.'
+  'NextRide is currently available in Greater Hyderabad core districts and the Warangal-Hanamkonda local zone. This location is outside our service area.'
 
 export const HYDERABAD_CENTER: [number, number] = [17.385, 78.4867]
 
-const MIN_LAT = 17.05
-const MAX_LAT = 17.85
-const MIN_LNG = 78.0
-const MAX_LNG = 78.85
+interface ClientZone {
+  id: string
+  name: string
+  cluster: string
+  minLat: number
+  maxLat: number
+  minLng: number
+  maxLng: number
+}
+
+// Mirrors enabled zones in backend/app/services/service_area.py (backend remains authoritative).
+export const CLIENT_ENABLED_ZONES: ClientZone[] = [
+  { id: 'hyderabad', name: 'Hyderabad', cluster: 'hyderabad_core', minLat: 17.24, maxLat: 17.56, minLng: 78.28, maxLng: 78.6 },
+  { id: 'rangareddy', name: 'Rangareddy', cluster: 'hyderabad_core', minLat: 17.05, maxLat: 17.48, minLng: 78.1, maxLng: 78.75 },
+  { id: 'medchal_malkajgiri', name: 'Medchal–Malkajgiri', cluster: 'hyderabad_core', minLat: 17.38, maxLat: 17.78, minLng: 78.3, maxLng: 78.82 },
+  { id: 'sangareddy', name: 'Sangareddy Corridor', cluster: 'hyderabad_core', minLat: 17.42, maxLat: 17.68, minLng: 78.0, maxLng: 78.38 },
+  { id: 'yadadri_bhuvanagiri', name: 'Yadadri Bhuvanagiri (West)', cluster: 'hyderabad_core', minLat: 17.28, maxLat: 17.65, minLng: 78.58, maxLng: 78.92 },
+  { id: 'warangal_hanamkonda', name: 'Warangal–Hanamkonda', cluster: 'warangal_local', minLat: 17.88, maxLat: 18.12, minLng: 79.45, maxLng: 79.72 },
+]
+
 const MAX_RADIUS_KM = 65
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -23,10 +39,21 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+export function findClientServiceZone(lat: number, lng: number): ClientZone | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  for (const z of CLIENT_ENABLED_ZONES) {
+    if (lat >= z.minLat && lat <= z.maxLat && lng >= z.minLng && lng <= z.maxLng) {
+      if (z.cluster === 'hyderabad_core' && haversineKm(HYDERABAD_CENTER[0], HYDERABAD_CENTER[1], lat, lng) > MAX_RADIUS_KM) {
+        continue
+      }
+      return z
+    }
+  }
+  return null
+}
+
 export function isInHyderabadServiceArea(lat: number, lng: number): boolean {
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false
-  if (lat < MIN_LAT || lat > MAX_LAT || lng < MIN_LNG || lng > MAX_LNG) return false
-  return haversineKm(HYDERABAD_CENTER[0], HYDERABAD_CENTER[1], lat, lng) <= MAX_RADIUS_KM
+  return findClientServiceZone(lat, lng) !== null
 }
 
 const RECENT_KEY = 'nextride_recent_destinations'
