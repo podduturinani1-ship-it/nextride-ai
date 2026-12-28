@@ -55,7 +55,7 @@ export interface AIStrings {
 export const AI_I18N: Record<AILanguage, AIStrings> = {
   en: {
     title: 'Travel Companion',
-    subtitle: 'Hyderabad · Read-only assistant',
+    subtitle: 'Hyderabad travel assistant',
     openLabel: 'Open AI Travel Companion',
     closeLabel: 'Close AI Travel Companion',
     tabChat: 'Chat',
@@ -117,7 +117,7 @@ export const AI_I18N: Record<AILanguage, AIStrings> = {
   },
   te: {
     title: 'ప్రయాణ సహాయకుడు',
-    subtitle: 'హైదరాబాద్ · కేవలం సూచనల కోసం',
+    subtitle: 'హైదరాబాద్ ప్రయాణ సహాయకుడు',
     openLabel: 'AI ప్రయాణ సహాయకుడిని తెరవండి',
     closeLabel: 'AI ప్రయాణ సహాయకుడిని మూసివేయండి',
     tabChat: 'చాట్',
@@ -179,7 +179,7 @@ export const AI_I18N: Record<AILanguage, AIStrings> = {
   },
   hi: {
     title: 'यात्रा सहायक',
-    subtitle: 'हैदराबाद · केवल जानकारी',
+    subtitle: 'हैदराबाद यात्रा सहायक',
     openLabel: 'AI यात्रा सहायक खोलें',
     closeLabel: 'AI यात्रा सहायक बंद करें',
     tabChat: 'चैट',

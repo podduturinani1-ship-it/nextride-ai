@@ -224,6 +224,37 @@ export function ActiveRideCard({
         </div>
       )}
 
+      {/* Early drop-off request status (real backend record only) */}
+      {booking.early_dropoff_request && (
+        <div
+          className={`mt-4 rounded-xl border px-3.5 py-2.5 text-xs ${
+            booking.early_dropoff_request.status === 'accepted'
+              ? 'border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[var(--nr-positive-text)]'
+              : booking.early_dropoff_request.status === 'declined'
+                ? 'border-[#e5484d]/30 bg-[#e5484d]/10 text-[var(--nr-negative-text)]'
+                : 'border-[#e5a93b]/30 bg-[#e5a93b]/10 text-[var(--nr-warning-text)]'
+          }`}
+        >
+          <p className="font-medium">
+            Early drop-off {booking.early_dropoff_request.status}:{' '}
+            {booking.early_dropoff_request.location.address}
+          </p>
+          {booking.early_dropoff_request.status === 'accepted' && (
+            <p className="mt-1 opacity-90">
+              {booking.original_destination?.address
+                ? `Original destination preserved: ${booking.original_destination.address}. `
+                : ''}
+              Fare and distance estimates still reflect the original booking (not automatically recalculated).
+            </p>
+          )}
+          {booking.early_dropoff_request.status === 'pending' && (
+            <p className="mt-1 opacity-90">
+              Waiting for your driver to accept or decline. Your destination has not changed yet.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Signature Pickup → Destination route line */}
       <div className="mt-5 flex items-stretch gap-3 border-t border-[var(--nr-border-subtle)] pt-4">
         <div className="flex flex-col items-center py-1" aria-hidden="true">

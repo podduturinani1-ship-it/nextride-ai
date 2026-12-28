@@ -128,6 +128,14 @@ export interface Booking {
   completed_at?: string | null
   cancelled_at?: string | null
   cancel_reason?: string | null
+  original_destination?: LocationPoint | null
+  early_dropoff_request?: {
+    status: 'pending' | 'accepted' | 'declined'
+    location: LocationPoint
+    note?: string
+    requested_at: string
+    resolved_at?: string | null
+  } | null
   driver?: PublicDriverInfo | null
   passenger?: PublicPassengerInfo | null
   /** Reserved for future metro / two-stage trip segments (unused in Stage 1). */

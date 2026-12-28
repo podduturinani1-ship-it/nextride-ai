@@ -69,8 +69,8 @@ def evaluate_driver_gps(driver_doc: Optional[Dict[str, Any]], max_age_seconds: O
     return True, "OK"
 
 
-def get_busy_driver_ids(store=None, exclude_booking_id: Optional[str] = None) -> set:
-    """Return IDs of drivers holding any active assigned/accepted/in_progress booking."""
+def get_busy_driver_ids(store=None, exclude_booking_id: Optional[str] = None, exclude_parcel_id: Optional[str] = None) -> set:
+    """Return IDs of drivers holding any active ride OR active parcel delivery."""
     repo = store if store is not None else get_store()
     busy = set()
     active_bookings = repo.bookings.find_many({"status": {"$in": list(ACTIVE_STATUSES)}}, limit=500)
@@ -79,6 +79,15 @@ def get_busy_driver_ids(store=None, exclude_booking_id: Optional[str] = None) ->
             continue
         drv_id = b.get("assigned_driver_id")
         if drv_id and b.get("status") in ("assigned", "accepted", "in_progress"):
+            busy.add(drv_id)
+    active_parcels = repo.parcels.find_many(
+        {"status": {"$in": ["accepted", "picked_up", "in_transit"]}}, limit=500
+    )
+    for p in active_parcels:
+        if exclude_parcel_id and p.get("_id") == exclude_parcel_id:
+            continue
+        drv_id = p.get("assigned_driver_id")
+        if drv_id:
             busy.add(drv_id)
     return busy
 

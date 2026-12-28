@@ -251,6 +251,8 @@ class DataStore:
         ai_messages: Optional[CollectionRepository] = None,
         ai_preferences: Optional[CollectionRepository] = None,
         ride_reviews: Optional[CollectionRepository] = None,
+        notifications: Optional[CollectionRepository] = None,
+        parcels: Optional[CollectionRepository] = None,
         reason: Optional[str] = None,
         database_name: Optional[str] = None,
         indexes_ready: bool = False,
@@ -270,6 +272,8 @@ class DataStore:
             "ai_messages",
             "ai_preferences",
             "ride_reviews",
+            "notifications",
+            "parcels",
         )
         self.users = users
         self.drivers = drivers
@@ -291,4 +295,14 @@ class DataStore:
             ride_reviews
             if ride_reviews is not None
             else InMemoryCollectionRepository(unique_fields=("booking_id",))
+        )
+        self.notifications = (
+            notifications
+            if notifications is not None
+            else InMemoryCollectionRepository(unique_fields=("event_key",))
+        )
+        self.parcels = (
+            parcels
+            if parcels is not None
+            else InMemoryCollectionRepository(unique_fields=("parcel_code",))
         )

@@ -143,6 +143,8 @@ def sanitize_booking(
         "completed_at": booking.get("completed_at"),
         "cancelled_at": booking.get("cancelled_at"),
         "cancel_reason": booking.get("cancel_reason"),
+        "original_destination": booking.get("original_destination"),
+        "early_dropoff_request": booking.get("early_dropoff_request"),
         "segments": booking.get("segments", []),  # Reserved for future multimodal/two-stage trips
     }
     if viewer_role == "passenger":

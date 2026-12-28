@@ -14,6 +14,8 @@ from ..services.ride_service import (
     driver_reject_booking,
     driver_start_booking,
     get_booking_for_user,
+    request_early_dropoff,
+    respond_early_dropoff,
 )
 from ..utils.decorators import auth_required
 from ..utils.errors import APIError
@@ -110,4 +112,20 @@ def cancel_ride(booking_id: str):
     data = request.get_json(silent=True) or {}
     reason = data.get("reason") if isinstance(data, dict) else None
     booking = cancel_booking(booking_id, g.current_user_id, g.current_user_role, reason=reason)
+    return jsonify({"booking": booking}), 200
+
+
+@rides_bp.route("/<booking_id>/early-dropoff", methods=["POST"])
+@auth_required(role="passenger")
+def create_early_dropoff(booking_id: str):
+    data = require_json(request.get_json(silent=True))
+    booking = request_early_dropoff(booking_id, g.current_user_id, data)
+    return jsonify({"booking": booking}), 200
+
+
+@rides_bp.route("/<booking_id>/early-dropoff/respond", methods=["POST"])
+@auth_required(role="driver")
+def answer_early_dropoff(booking_id: str):
+    data = require_json(request.get_json(silent=True))
+    booking = respond_early_dropoff(booking_id, g.current_user_id, str(data.get("decision") or ""))
     return jsonify({"booking": booking}), 200

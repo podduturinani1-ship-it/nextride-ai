@@ -14,6 +14,7 @@ import { useDriver, type DriverConnectionStatus } from '../../context/DriverCont
 import { formatCategoryLabel } from '../../utils/format'
 import { BrandLogo } from '../layout/Navbar'
 import { ThemeToggle } from '../common/ThemeToggle'
+import { NotificationBell } from '../common/NotificationBell'
 
 const NAV_ITEMS = [
   {
@@ -85,9 +86,12 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
 
       {/* Desktop Side Rail (240px deep graphite) */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-[600] lg:flex lg:w-[240px] lg:flex-col lg:border-r lg:border-[var(--nr-border)] lg:bg-[var(--nr-deep)]">
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-[var(--nr-border)] px-5">
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-[var(--nr-border)] px-4">
           <BrandLogo />
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="px-4 pt-4">
@@ -143,7 +147,8 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
       {/* Mobile & Tablet Top Bar */}
       <header className="sticky top-0 z-[700] flex h-14 items-center justify-between gap-2 border-b border-[var(--nr-border)] bg-[var(--nr-deep-translucent)] px-4 backdrop-blur-md lg:hidden">
         <BrandLogo />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <NotificationBell />
           <ThemeToggle />
           <DriverStatusPill status={connectionStatus} />
         </div>

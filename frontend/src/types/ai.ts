@@ -103,6 +103,20 @@ export interface RideReview {
   created_at: string
 }
 
+export interface PendingAIAction {
+  type: 'cancel_ride' | 'early_dropoff'
+  booking_id: string | null
+  booking_code: string | null
+  status: string | null
+  cancellable?: boolean
+  eligible?: boolean
+  existing_request?: {
+    status: string
+    location_address?: string
+  } | null
+  summary: string
+}
+
 export interface AIChatResponse {
   conversation: AIConversation
   user_message: AIMessage
@@ -115,4 +129,5 @@ export interface AIChatResponse {
     error: string | null
   } | null
   eligible_review_ride: EligibleReviewRide | null
+  pending_action?: PendingAIAction | null
 }

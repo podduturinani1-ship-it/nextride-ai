@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  Bell,
   Bike,
   Briefcase,
   Car,
@@ -20,7 +19,6 @@ import { useAuth } from '../context/AuthContext'
 import { locationApi } from '../services/locationApi'
 import { passengerApi } from '../services/rideApi'
 import { RideMap } from '../components/map/RideMap'
-import { Modal } from '../components/common/Feedback'
 import { PassengerAppShell } from '../components/layout/PassengerAppShell'
 import {
   HYDERABAD_CENTER,
@@ -28,7 +26,7 @@ import {
   getRecentDestinations,
   isInHyderabadServiceArea,
 } from '../utils/serviceArea'
-import type { Booking, LocationPoint, PassengerUser, RideCategoryId } from '../types'
+import type { LocationPoint, PassengerUser, RideCategoryId } from '../types'
 
 const VEHICLE_SHORTCUTS: Array<{
   id: RideCategoryId
@@ -52,8 +50,6 @@ export function HomePage() {
   const [locationHint, setLocationHint] = useState<string | null>(null)
 
   const [recentPlaces, setRecentPlaces] = useState<LocationPoint[]>(() => getRecentDestinations())
-  const [recentRides, setRecentRides] = useState<Booking[]>([])
-  const [inboxOpen, setInboxOpen] = useState(false)
 
   const savedLocations =
     user?.role === 'passenger' ? (user as PassengerUser).saved_locations || [] : []
@@ -117,7 +113,6 @@ export function HomePage() {
     passengerApi
       .rides()
       .then((res) => {
-        setRecentRides(res.rides.slice(0, 4))
         const uniqueDest: LocationPoint[] = []
         for (const r of res.rides) {
           if (
@@ -177,15 +172,6 @@ export function HomePage() {
                   {locating ? 'Locating…' : locationLabel}
                 </span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-[var(--nr-muted)]" strokeWidth={1.5} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setInboxOpen(true)}
-                aria-label="Open notifications"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-card)] text-[var(--nr-secondary)] transition-colors hover:bg-[var(--nr-raised)] hover:text-[var(--nr-text)]"
-              >
-                <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
             </div>
 
@@ -399,32 +385,6 @@ export function HomePage() {
           </div>
         </div>
       </div>
-
-      <Modal open={inboxOpen} onClose={() => setInboxOpen(false)} title="Updates">
-        {recentRides.length === 0 ? (
-          <p className="text-sm text-[var(--nr-secondary)]">
-            No trip updates yet. Notifications about bookings and driver assignments appear here.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {recentRides.map((ride) => (
-              <Link
-                key={ride.id}
-                to="/activity"
-                onClick={() => setInboxOpen(false)}
-                className="block rounded-[10px] border border-[var(--nr-border)] bg-[var(--nr-raised)] p-3.5 transition-colors hover:border-[var(--nr-border-strong)]"
-              >
-                <p className="font-mono text-xs text-[var(--nr-secondary)] tabular-nums">
-                  {ride.booking_code} · {ride.status.replace('_', ' ')}
-                </p>
-                <p className="mt-1 truncate text-sm font-medium text-[var(--nr-text)]">
-                  {ride.destination.address}
-                </p>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Modal>
     </PassengerAppShell>
   )
 }

@@ -47,6 +47,18 @@ export const rideApi = {
       method: 'POST',
       body: reason ? { reason } : {},
     }),
+
+  requestEarlyDropoff: (id: string, location: LocationPoint, note?: string) =>
+    apiRequest<{ booking: Booking }>(`/rides/${id}/early-dropoff`, {
+      method: 'POST',
+      body: { location, ...(note ? { note } : {}) },
+    }),
+
+  respondEarlyDropoff: (id: string, decision: 'accept' | 'decline') =>
+    apiRequest<{ booking: Booking }>(`/rides/${id}/early-dropoff/respond`, {
+      method: 'POST',
+      body: { decision },
+    }),
 }
 
 export const passengerApi = {

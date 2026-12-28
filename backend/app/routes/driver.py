@@ -104,6 +104,29 @@ def update_location():
     )
     if not updated:
         raise APIError("Driver account not found.", 404, "DRIVER_NOT_FOUND")
+
+    # Emit one idempotent 'driver_approaching' notification when verified live GPS nears pickup (<= 0.8 km)
+    active_bk = store.bookings.find_one(
+        {"assigned_driver_id": g.current_user_id, "status": "accepted"}
+    )
+    if active_bk:
+        dist_km = haversine_km(
+            lat, lng, active_bk["pickup"]["lat"], active_bk["pickup"]["lng"]
+        )
+        if dist_km <= 0.8:
+            from ..services.notification_service import create_notification
+
+            create_notification(
+                active_bk["passenger_id"],
+                "passenger",
+                "driver_approaching",
+                f"Driver approaching pickup ({active_bk['booking_code']})",
+                f"{updated['name']} is approximately {dist_km:.1f} km from your pickup point.",
+                event_key=f"ride:{active_bk['_id']}:approaching",
+                entity_type="ride",
+                entity_id=active_bk["_id"],
+                link_path=f"/ride/active/{active_bk['_id']}",
+            )
     return jsonify({"driver": sanitize_driver_self(updated)}), 200
 
 

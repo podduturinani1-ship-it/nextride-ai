@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { usePassengerActiveRide } from '../../context/PassengerActiveRideContext'
 import { BrandLogo } from './Navbar'
 import { ThemeToggle } from '../common/ThemeToggle'
+import { NotificationBell } from '../common/NotificationBell'
 
 export function PassengerAppShell({
   children,
@@ -23,7 +24,10 @@ export function PassengerAppShell({
       {/* Compact mobile passenger header for instant theme toggle access without obstructing maps/CTAs */}
       <div className="sticky top-0 z-[690] flex h-12 items-center justify-between border-b border-[var(--nr-border)] bg-[var(--nr-deep-translucent)] px-4 backdrop-blur-md md:hidden">
         <BrandLogo />
-        <ThemeToggle />
+        <div className="flex items-center gap-1.5">
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
       </div>
       {activeSummary && !onActiveScreen && (
         <div className="border-b border-[#4cc38a]/25 bg-[var(--nr-card)]">

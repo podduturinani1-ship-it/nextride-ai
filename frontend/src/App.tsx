@@ -19,6 +19,9 @@ const HomePage = lazy(() =>
 const ServicesPage = lazy(() =>
   import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage }))
 )
+const ParcelPage = lazy(() =>
+  import('./pages/ParcelPage').then((m) => ({ default: m.ParcelPage }))
+)
 const ActivityPage = lazy(() =>
   import('./pages/ActivityPage').then((m) => ({ default: m.ActivityPage }))
 )
@@ -91,6 +94,16 @@ export function App() {
                   <Route path="/ride" element={<PassengerDashboard />} />
                   <Route path="/ride/active" element={<PassengerDashboard />} />
                   <Route path="/ride/active/:bookingId" element={<PassengerDashboard />} />
+
+                  {/* Parcel Delivery Service */}
+                  <Route
+                    path="/parcels"
+                    element={
+                      <ProtectedRoute role="passenger">
+                        <ParcelPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
                   {/* Activity (aliased from /rides for backwards compatibility) */}
                   <Route

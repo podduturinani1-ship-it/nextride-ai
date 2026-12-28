@@ -1,4 +1,4 @@
-"""Trusted read-only context builder for the AI Travel Companion (Phase 1)."""
+"""Trusted context builder for the AI Travel Companion (rides, history, parcels, places)."""
 
 import json
 from typing import Any, Dict, List, Optional
@@ -15,15 +15,20 @@ LANGUAGE_NAMES = {
 
 def build_trusted_trip_context(passenger_id: str) -> Dict[str, Any]:
     """
-    Build a minimal, read-only snapshot of the passenger's current active trip or journey.
+    Build a minimal snapshot of ONLY the authenticated passenger's own records:
+    - active direct ride (including driver details only when accepted/in_progress + early_dropoff_request)
+    - active multimodal / two-stage journey
+    - up to 5 recent past rides (for history questions)
+    - up to 3 active/recent parcels (NEVER includes OTP or OTP hash!)
     Never exposes emails, phone numbers, driver earnings, tokens, or other users' data.
-    Prepared for Phase 2 live companion guidance without allowing booking mutations.
     """
     store = get_store()
     context: Dict[str, Any] = {
         "service_area": "Greater Hyderabad & supported surrounding corridors",
         "active_direct_ride": None,
         "active_journey": None,
+        "recent_past_rides": [],
+        "parcels": [],
     }
 
     active_ride = store.bookings.find_one(
@@ -52,7 +57,9 @@ def build_trusted_trip_context(passenger_id: str) -> Dict[str, Any]:
                     "vehicle_plate": driver_doc.get("vehicle_plate"),
                     "location_status": driver_location_status,
                 }
+        early_req = active_ride.get("early_dropoff_request")
         context["active_direct_ride"] = {
+            "booking_id": active_ride.get("_id"),
             "booking_code": active_ride.get("booking_code"),
             "status": status,
             "category": active_ride.get("category"),
@@ -69,16 +76,20 @@ def build_trusted_trip_context(passenger_id: str) -> Dict[str, Any]:
             "distance_km": active_ride.get("distance_km"),
             "duration_min_estimate": active_ride.get("duration_min"),
             "fare_estimated_inr": active_ride.get("fare_estimated"),
+            "cancellable": status in ("requested", "assigned", "accepted"),
+            "early_dropoff_request": (
+                {
+                    "status": early_req.get("status"),
+                    "location_address": (early_req.get("location") or {}).get("address"),
+                }
+                if isinstance(early_req, dict)
+                else None
+            ),
             "driver": driver_info,
             "live_eta_available": False,
-            "data_note": (
-                "Booking status, pickup/destination, and accepted driver details (if present) are confirmed app records. "
-                "Duration and fare are estimates. Do NOT invent live driver ETAs or locations when live_eta_available is false."
-                + (" Currently waiting for a nearby driver to accept." if status == "requested" else "")
-            ),
         }
 
-    # Check latest active multimodal or two-stage journey (read-only)
+    # Check latest active multimodal or two-stage journey
     journeys = store.journeys.find_many(
         {"passenger_id": passenger_id},
         sort_key="updated_at",
@@ -96,6 +107,48 @@ def build_trusted_trip_context(passenger_id: str) -> Dict[str, Any]:
             }
             break
 
+    # Recent past rides (strictly owned by this passenger)
+    all_rides = store.bookings.find_many(
+        {"passenger_id": passenger_id, "trip_type": "standard"},
+        sort_key="created_at",
+        descending=True,
+        limit=8,
+    )
+    for r in all_rides:
+        if r.get("status") in ("completed", "cancelled"):
+            context["recent_past_rides"].append(
+                {
+                    "booking_code": r.get("booking_code"),
+                    "status": r.get("status"),
+                    "date": r.get("completed_at") or r.get("cancelled_at") or r.get("created_at"),
+                    "pickup": (r.get("pickup") or {}).get("address"),
+                    "destination": (r.get("destination") or {}).get("address"),
+                    "fare_inr": r.get("fare_final") if r.get("fare_final") is not None else r.get("fare_estimated"),
+                }
+            )
+            if len(context["recent_past_rides"]) >= 5:
+                break
+
+    # Active & recent parcels (NEVER expose OTP or hash)
+    parcels = store.parcels.find_many(
+        {"passenger_id": passenger_id},
+        sort_key="created_at",
+        descending=True,
+        limit=3,
+    )
+    for p in parcels:
+        context["parcels"].append(
+            {
+                "parcel_code": p.get("parcel_code"),
+                "status": p.get("status"),
+                "category": p.get("category"),
+                "size": p.get("size"),
+                "recipient_name": p.get("recipient_name"),
+                "destination": (p.get("destination") or {}).get("address"),
+                "fare_estimated_inr": p.get("fare_estimated"),
+            }
+        )
+
     return context
 
 
@@ -105,24 +158,31 @@ def build_system_prompt(
     preferences: Optional[Dict[str, Any]] = None,
     conversation_summary: Optional[str] = None,
     grounded_places: Optional[List[Dict[str, Any]]] = None,
+    is_first_message: bool = True,
 ) -> str:
-    """Construct the authoritative system prompt enforcing safety, honesty, and read-only rules."""
+    """Authoritative system prompt for a natural, concise, honest travel companion."""
     lang_label = LANGUAGE_NAMES.get(language, "English")
+    greeting_rule = (
+        "- This is the first message in the conversation: start with one brief natural greeting, then answer directly."
+        if is_first_message
+        else "- This is a follow-up message: do NOT greet again or repeat your introduction. Answer directly."
+    )
     lines = [
         "You are the NextRide AI Travel Companion for passengers in Hyderabad.",
-        f"Respond clearly and concisely in {lang_label}.",
-        "Strict rules:",
-        "- NextRide AI travel modes (describe these accurately when comparing options):",
-        "  1. Direct Ride: one continuous cab/auto/bike trip from pickup to destination.",
-        "  2. Metro + Ride: a first-mile ride to a metro station, a Hyderabad Metro rail segment, and a last-mile ride from the destination metro station.",
-        "  3. Two-Stage Ride: two connected cab/auto ride legs coordinated through an intermediate transfer point (Leg 1: pickup to transfer point; Leg 2: transfer point to final destination, with both drivers confirmed before Leg 1 departs).",
-        "- You are read-only. NEVER claim to modify bookings, change destinations, dispatch drivers, cancel rides, process payments, or submit ratings/reviews.",
-        "- You may ONLY suggest alternative destinations or travel modes for the passenger to review manually.",
-        "- Distinguish clearly between confirmed application data, estimates, and unavailable information.",
-        "- Do not invent live traffic conditions, live driver ETAs, real-time train schedules, business ratings, reviews, prices, or opening hours.",
-        "- Do not request or repeat passwords, payment card details, API keys, or sensitive personal identifiers.",
+        f"Respond naturally in {lang_label}.",
+        "Style rules:",
+        greeting_rule,
+        "- Keep replies short, plain, and helpful (2 to 4 concise sentences by default). Expand only if the user asks for detail.",
+        "- Do NOT use emojis, star symbols, bold markdown asterisks, or decorative formatting.",
+        "- Never repeat disclaimers or phrases like 'I am read-only'.",
+        "- Avoid repeating facts already stated earlier in the conversation.",
+        "Capabilities & honesty rules:",
+        "- NextRide AI modes: Direct Ride (one continuous trip), Metro + Ride (first-mile ride, Hyderabad Metro, last-mile ride), Two-Stage Ride (two connected cab/auto legs via an intermediate transfer hub with both drivers confirmed before departure), and Parcel Delivery (small/medium/large ordinary items with recipient OTP verification).",
+        "- For ride cancellation or early drop-off requests, explain briefly that the passenger must confirm using the action card shown below this message. NEVER claim a ride was cancelled, destination changed, or refund issued before the backend confirms it.",
+        "- Use ONLY the verified account records provided below. Do not invent live ETAs, driver locations, traffic, ratings, prices, opening hours, refunds, or support resolutions.",
+        "- Never ask for passwords, card numbers, OTPs, or API keys.",
         "",
-        "Trusted read-only trip context (JSON):",
+        "Verified passenger account context (JSON):",
         json.dumps(trip_context, ensure_ascii=False),
     ]
 
@@ -133,15 +193,13 @@ def build_system_prompt(
                 "area": p.get("area"),
                 "distance_km": p.get("distance_km"),
                 "category": p.get("category"),
-                "source": "openstreetmap_nominatim",
             }
             for p in grounded_places
         ]
         lines.extend(
             [
                 "",
-                "Grounded real Hyderabad place search results from OpenStreetMap Nominatim (JSON).",
-                "ONLY recommend places from this list. State clearly that ratings, prices, and live opening hours are unavailable from this source:",
+                "Grounded Hyderabad place results from OpenStreetMap Nominatim (mention only these; note ratings, prices, and hours are unavailable):",
                 json.dumps(minimal_places, ensure_ascii=False),
             ]
         )
@@ -157,22 +215,10 @@ def build_system_prompt(
             if v
         }
         if safe_prefs:
-            lines.extend(
-                [
-                    "",
-                    "Passenger-approved preferences (JSON):",
-                    json.dumps(safe_prefs, ensure_ascii=False),
-                ]
-            )
+            lines.extend(["", "Passenger-approved preferences (JSON):", json.dumps(safe_prefs, ensure_ascii=False)])
 
     if conversation_summary:
-        lines.extend(
-            [
-                "",
-                "Summary of earlier messages in this conversation:",
-                conversation_summary,
-            ]
-        )
+        lines.extend(["", "Earlier conversation summary:", conversation_summary])
 
     return "\n".join(lines)
 

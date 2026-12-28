@@ -40,12 +40,26 @@ export function LocationInput({
   const [searchError, setSearchError] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const suppressNextSearch = useRef(false)
+  const prevValueRef = useRef<LocationPoint | null>(value)
+  const reqSeqRef = useRef(0)
 
   useEffect(() => {
+    const prev = prevValueRef.current
+    prevValueRef.current = value
     if (value) {
       setQuery(value.address)
+      setSuggestions([])
+      setSearchError(null)
+      setOpen(false)
       suppressNextSearch.current = true
+    } else if (prev && !value && query === prev.address) {
+      // Only clear text when parent externally resets a previously confirmed value
+      setQuery('')
+      setSuggestions([])
+      setSearchError(null)
+      setOpen(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
 
   useEffect(() => {
@@ -64,23 +78,29 @@ export function LocationInput({
       return
     }
     const trimmed = query.trim()
-    if (trimmed.length < 3 || (value && trimmed === value.address)) {
+    if (trimmed.length < 2 || (value && trimmed === value.address)) {
+      reqSeqRef.current += 1
+      setSearching(false)
       setSuggestions([])
       setSearchError(null)
       return
     }
 
+    const seq = ++reqSeqRef.current
     const timer = window.setTimeout(async () => {
       setSearching(true)
       setSearchError(null)
+      setOpen(true)
       try {
         const res = await locationApi.search(trimmed)
+        if (seq !== reqSeqRef.current) return
         setSuggestions(res.results)
         setOpen(true)
         if (res.results.length === 0) {
           setSearchError('No matching places found in Hyderabad')
         }
       } catch (err) {
+        if (seq !== reqSeqRef.current) return
         setSuggestions([])
         setSearchError(
           err instanceof Error
@@ -89,9 +109,9 @@ export function LocationInput({
         )
         setOpen(true)
       } finally {
-        setSearching(false)
+        if (seq === reqSeqRef.current) setSearching(false)
       }
-    }, 360)
+    }, 320)
 
     return () => window.clearTimeout(timer)
   }, [query, value])
@@ -217,11 +237,19 @@ export function LocationInput({
       </div>
 
       {open &&
-        (suggestions.length > 0 ||
+        (searching ||
+          suggestions.length > 0 ||
           searchError ||
-          (!searching && query.trim().length >= 3 && !value)) && (
-          <div className="animate-fade-up absolute left-0 right-0 top-[calc(100%+6px)] z-[60] overflow-hidden rounded-xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] shadow-[var(--nr-shadow-float)]">
-            {searchError && (
+          query.trim().length >= 2) &&
+        !value && (
+          <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-[600] overflow-hidden rounded-xl border border-[var(--nr-border-mid)] bg-[var(--nr-card)] shadow-[var(--nr-shadow-panel)]">
+            {searching && suggestions.length === 0 && (
+              <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[var(--nr-muted)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                <span>Searching Hyderabad locations…</span>
+              </div>
+            )}
+            {!searching && searchError && (
               <div className="flex items-start gap-2 bg-[#e5a93b]/[0.08] px-3.5 py-2.5 text-xs text-[var(--nr-warning-text)]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{searchError}</span>
@@ -255,7 +283,7 @@ export function LocationInput({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-medium text-[var(--nr-text)]">
-                        {place.short_name}
+                        {place.short_name || place.display_name}
                       </p>
                       {outOfArea && (
                         <span className="shrink-0 rounded-md border border-[#e5a93b]/25 bg-[#e5a93b]/10 px-1.5 py-0.5 text-xs text-[var(--nr-warning-text)]">

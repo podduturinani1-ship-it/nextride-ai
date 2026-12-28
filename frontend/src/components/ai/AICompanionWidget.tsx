@@ -19,7 +19,9 @@ import { useAuth } from '../../context/AuthContext'
 import { usePassengerActiveRide } from '../../context/PassengerActiveRideContext'
 import { useToast } from '../../context/ToastContext'
 import { aiApi, reviewApi } from '../../services/aiApi'
-import type { RideCategoryId } from '../../types'
+import { rideApi } from '../../services/rideApi'
+import { LocationInput } from '../booking/LocationInput'
+import type { LocationPoint, RideCategoryId } from '../../types'
 import type {
   AIConversation,
   AILanguage,
@@ -27,6 +29,7 @@ import type {
   AIPreferences,
   AIStatus,
   EligibleReviewRide,
+  PendingAIAction,
   PlaceCategory,
   RecommendedPlace,
 } from '../../types/ai'
@@ -55,7 +58,7 @@ const PLACE_CATEGORIES: PlaceCategory[] = [
 
 export function AICompanionWidget() {
   const { user } = useAuth()
-  const { activeRide, activeJourney, activeTwoStage } = usePassengerActiveRide()
+  const { activeRide, activeJourney, activeTwoStage, refreshActiveRide } = usePassengerActiveRide()
   const { showToast } = useToast()
   const { pathname } = useLocation()
 
@@ -87,6 +90,10 @@ export function AICompanionWidget() {
   const [chatRecommendations, setChatRecommendations] = useState<RecommendedPlace[]>([])
   const [chatRecNote, setChatRecNote] = useState<string | null>(null)
   const [inlineReviewRide, setInlineReviewRide] = useState<EligibleReviewRide | null>(null)
+  const [pendingAction, setPendingAction] = useState<PendingAIAction | null>(null)
+  const [actionBusy, setActionBusy] = useState(false)
+  const [actionResult, setActionResult] = useState<string | null>(null)
+  const [earlyStop, setEarlyStop] = useState<LocationPoint | null>(null)
   const [inputText, setInputText] = useState('')
   const [sending, setSending] = useState(false)
   const [chatError, setChatError] = useState<string | null>(null)
@@ -301,6 +308,9 @@ export function AICompanionWidget() {
       setMessages((prev) => [...prev, res.user_message, res.assistant_message])
       setChatRecommendations(res.recommendations || [])
       setChatRecNote(res.recommendations_meta?.data_limitations || null)
+      setPendingAction(res.pending_action || null)
+      setActionResult(null)
+      setEarlyStop(null)
       if (res.eligible_review_ride) {
         setInlineReviewRide(res.eligible_review_ride)
       }
@@ -328,12 +338,50 @@ export function AICompanionWidget() {
     }
   }
 
+  const handleConfirmPendingCancel = async () => {
+    if (!pendingAction?.booking_id || actionBusy) return
+    setActionBusy(true)
+    try {
+      await rideApi.cancel(pendingAction.booking_id, 'Cancelled by passenger via Travel Companion')
+      setActionResult(`Ride ${pendingAction.booking_code} has been cancelled.`)
+      setPendingAction(null)
+      await refreshActiveRide()
+      showToast('Ride cancelled.', 'info')
+    } catch (err) {
+      setActionResult(err instanceof Error ? err.message : 'Unable to cancel ride right now.')
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  const handleConfirmEarlyDropoff = async () => {
+    if (!pendingAction?.booking_id || !earlyStop || actionBusy) return
+    setActionBusy(true)
+    try {
+      await rideApi.requestEarlyDropoff(pendingAction.booking_id, earlyStop)
+      setActionResult(
+        `Early drop-off request sent for ${earlyStop.address}. Waiting for your driver to accept or decline.`
+      )
+      setPendingAction(null)
+      setEarlyStop(null)
+      await refreshActiveRide()
+      showToast('Early drop-off request sent to driver.', 'success')
+    } catch (err) {
+      setActionResult(err instanceof Error ? err.message : 'Could not send early drop-off request.')
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
   const handleNewChat = () => {
     setActiveConv(null)
     setMessages([])
     setChatRecommendations([])
     setChatRecNote(null)
     setInlineReviewRide(null)
+    setPendingAction(null)
+    setActionResult(null)
+    setEarlyStop(null)
     setChatError(null)
     setLastFailedPrompt(null)
     setTab('chat')
@@ -582,6 +630,81 @@ export function AICompanionWidget() {
                       ))}
                       {chatRecNote && (
                         <p className="text-[11px] text-[var(--nr-muted)]">{chatRecNote}</p>
+                      )}
+                    </div>
+                  )}
+
+                  {actionResult && (
+                    <StatusBanner variant="info">{actionResult}</StatusBanner>
+                  )}
+
+                  {pendingAction && (
+                    <div
+                      data-testid="ai-pending-action"
+                      className="space-y-2.5 rounded-xl border border-[#e5a93b]/35 bg-[var(--nr-bg)] p-3.5 text-xs"
+                    >
+                      <p className="font-medium text-[var(--nr-text)]">
+                        {pendingAction.type === 'cancel_ride'
+                          ? 'Confirm ride cancellation'
+                          : 'Request early drop-off'}
+                      </p>
+                      <p className="text-[var(--nr-secondary)]">{pendingAction.summary}</p>
+                      {pendingAction.type === 'cancel_ride' && pendingAction.cancellable && (
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            fullWidth
+                            disabled={actionBusy}
+                            onClick={() => setPendingAction(null)}
+                          >
+                            Keep ride
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            fullWidth
+                            loading={actionBusy}
+                            onClick={() => void handleConfirmPendingCancel()}
+                          >
+                            Confirm cancel
+                          </Button>
+                        </div>
+                      )}
+                      {pendingAction.type === 'early_dropoff' && pendingAction.eligible && (
+                        <div className="space-y-2">
+                          <LocationInput
+                            label="Earlier drop-off stop"
+                            placeholder="Search Hyderabad landmark..."
+                            value={earlyStop}
+                            onChange={setEarlyStop}
+                            markerVariant="destination"
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              fullWidth
+                              disabled={actionBusy}
+                              onClick={() => {
+                                setPendingAction(null)
+                                setEarlyStop(null)
+                              }}
+                            >
+                              Dismiss
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              fullWidth
+                              disabled={!earlyStop}
+                              loading={actionBusy}
+                              onClick={() => void handleConfirmEarlyDropoff()}
+                            >
+                              Send request
+                            </Button>
+                          </div>
+                        </div>
                       )}
                     </div>
                   )}

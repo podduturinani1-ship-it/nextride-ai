@@ -217,6 +217,9 @@ export function PassengerDashboard() {
       } else {
         lastRouteRideIdRef.current = null
         lastRouteOriginRef.current = null
+        setRoute(null)
+        setMetroPlan(null)
+        setTwoStagePlan(null)
       }
       setPollError(null)
     } catch {
@@ -789,8 +792,18 @@ export function PassengerDashboard() {
               <UnifiedBookingPanel
                 pickup={pickup}
                 destination={destination}
-                onPickupChange={setPickup}
-                onDestinationChange={setDestination}
+                onPickupChange={(loc) => {
+                  setPickup(loc)
+                  setRoute(null)
+                  setMetroPlan(null)
+                  setTwoStagePlan(null)
+                }}
+                onDestinationChange={(loc) => {
+                  setDestination(loc)
+                  setRoute(null)
+                  setMetroPlan(null)
+                  setTwoStagePlan(null)
+                }}
                 onCurrentGpsChange={setCurrentGps}
                 onPreviewRouteChange={({ route: r, metroPlan: m, twoStagePlan: t }) => {
                   setRoute(r)

@@ -401,6 +401,89 @@ def _maybe_refresh_rolling_summary(conversation_id: str, passenger_id: str) -> O
     return summary
 
 
+def _detect_pending_action(message_text: str, trip_context: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    Detect passenger action intent (cancel ride or early drop-off) and return a
+    structured confirmation proposal backed by real database state.
+    NEVER executes or mutates a booking automatically.
+    """
+    low = message_text.lower()
+    active = trip_context.get("active_direct_ride")
+
+    cancel_keywords = ("cancel", "రద్దు", "रद्द", "कैंसल")
+    dropoff_keywords = (
+        "early drop",
+        "earlier drop",
+        "earlier stop",
+        "drop me early",
+        "drop off early",
+        "drop me off early",
+        "stop earlier",
+        "stop early",
+        "end ride early",
+        "get off early",
+        "ముందే దిగ",
+        "ముందు దిగ",
+        "जल्दी उतर",
+        "पहले उतर",
+        "पहले रोक",
+    )
+
+    if any(k in low for k in dropoff_keywords):
+        if active and active.get("status") == "in_progress":
+            return {
+                "type": "early_dropoff",
+                "booking_id": active.get("booking_id"),
+                "booking_code": active.get("booking_code"),
+                "status": active.get("status"),
+                "eligible": True,
+                "existing_request": active.get("early_dropoff_request"),
+                "summary": (
+                    f"Select an earlier drop-off location in Hyderabad for ride {active.get('booking_code')}. "
+                    "The driver must accept before your destination changes."
+                ),
+            }
+        return {
+            "type": "early_dropoff",
+            "booking_id": active.get("booking_id") if active else None,
+            "booking_code": active.get("booking_code") if active else None,
+            "status": active.get("status") if active else None,
+            "eligible": False,
+            "summary": "Early drop-off requests are available only while a ride is in progress.",
+        }
+
+    if any(k in low for k in cancel_keywords):
+        if active and active.get("cancellable"):
+            return {
+                "type": "cancel_ride",
+                "booking_id": active.get("booking_id"),
+                "booking_code": active.get("booking_code"),
+                "status": active.get("status"),
+                "cancellable": True,
+                "summary": (
+                    f"Please confirm if you want to cancel ride {active.get('booking_code')} "
+                    f"(currently {active.get('status').replace('_', ' ')})."
+                ),
+            }
+        if active:
+            return {
+                "type": "cancel_ride",
+                "booking_id": active.get("booking_id"),
+                "booking_code": active.get("booking_code"),
+                "status": active.get("status"),
+                "cancellable": False,
+                "summary": f"Ride {active.get('booking_code')} is already in progress and cannot be cancelled. You can request an early drop-off instead.",
+            }
+    return None
+
+
+def _strip_decorative_markdown(text: str) -> str:
+    """Remove stray bold/star clutter so companion replies stay clean and conversational."""
+    cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    cleaned = re.sub(r"^\s*\*\s+", "- ", cleaned, flags=re.MULTILINE)
+    return cleaned.strip()
+
+
 def chat_with_companion(passenger_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Validate request, ensure AI provider is configured, persist complete history,
@@ -507,8 +590,10 @@ def chat_with_companion(passenger_id: str, data: Dict[str, Any]) -> Dict[str, An
         preferences=saved_prefs if saved_prefs.get("memory_enabled") else None,
         conversation_summary=summary,
         grounded_places=(rec_payload or {}).get("places") or None,
+        is_first_message=created_new_conv or len(recent) <= 1,
     )
     provider_messages = build_provider_messages(system_prompt, recent)
+    pending_action = _detect_pending_action(message_text, trip_context)
 
     timeout_s = float(current_app.config.get("AI_REQUEST_TIMEOUT_SECONDS", 20))
     try:
@@ -533,12 +618,13 @@ def chat_with_companion(passenger_id: str, data: Dict[str, Any]) -> Dict[str, An
         raise
 
     reply_ts = utc_now_iso()
+    clean_reply = _strip_decorative_markdown(result.content)
     assistant_msg = {
         "_id": f"aim_{uuid.uuid4().hex[:12]}",
         "conversation_id": conversation_id,
         "passenger_id": passenger_id,
         "role": "assistant",
-        "content": result.content,
+        "content": clean_reply,
         "language": language,
         "provider": result.provider,
         "model": result.model,
@@ -575,4 +661,5 @@ def chat_with_companion(passenger_id: str, data: Dict[str, Any]) -> Dict[str, An
             else None
         ),
         "eligible_review_ride": eligible_reviews[0] if review_prompt else None,
+        "pending_action": pending_action,
     }

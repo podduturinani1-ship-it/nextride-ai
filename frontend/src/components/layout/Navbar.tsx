@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { ThemeToggle } from '../common/ThemeToggle'
+import { NotificationBell } from '../common/NotificationBell'
 
 export function BrandLogo() {
   return (
@@ -113,6 +114,7 @@ export function Navbar() {
         </div>
 
         <div className="hidden shrink-0 items-center gap-1.5 md:flex lg:gap-2">
+          <NotificationBell />
           <ThemeToggle />
           {!user ? (
             <>
@@ -161,6 +163,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1.5 md:hidden">
+          <NotificationBell />
           <ThemeToggle />
           <button
             type="button"

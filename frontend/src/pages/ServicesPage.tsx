@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Bike, Car, CarFront, Crown, Split, TrainFront } from 'lucide-react'
+import { Bike, Car, CarFront, Crown, Package, Split, TrainFront } from 'lucide-react'
 import { PassengerAppShell } from '../components/layout/PassengerAppShell'
 import type { RideCategoryId } from '../types'
 
@@ -9,7 +9,7 @@ interface ServiceTile {
   icon: typeof Car
   badge?: string
   dotColor?: string
-  mode?: 'direct' | 'metro' | 'two_stage'
+  mode?: 'direct' | 'metro' | 'two_stage' | 'parcel'
   category?: RideCategoryId
 }
 
@@ -36,6 +36,14 @@ const JOURNEY_MODES: ServiceTile[] = [
     badge: 'Outer corridors',
     dotColor: '#a78bfa',
     mode: 'two_stage',
+  },
+  {
+    title: 'Parcel',
+    subtitle: 'Send ordinary items with recipient OTP verification',
+    icon: Package,
+    badge: 'OTP secured',
+    dotColor: '#e5a93b',
+    mode: 'parcel' as const,
   },
 ]
 
@@ -70,6 +78,10 @@ export function ServicesPage() {
   const navigate = useNavigate()
 
   const go = (tile: ServiceTile) => {
+    if (tile.mode === 'parcel') {
+      navigate('/parcels')
+      return
+    }
     const params = new URLSearchParams()
     if (tile.mode && tile.mode !== 'direct') params.set('mode', tile.mode)
     if (tile.category) params.set('category', tile.category)
@@ -88,7 +100,7 @@ export function ServicesPage() {
         {/* Journey modes (tight, balanced rows — no oversized empty card gaps) */}
         <section>
           <h2 className="mb-3 text-xs font-medium text-[var(--nr-muted)]">Journey modes</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {JOURNEY_MODES.map((tile) => {
               const Icon = tile.icon
               return (
@@ -103,7 +115,7 @@ export function ServicesPage() {
                       <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                     </span>
                     {tile.badge && (
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--nr-border)] bg-[var(--nr-bg)] px-2 py-0.5 text-xs text-[var(--nr-secondary)]">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--nr-border)] bg-[var(--nr-bg)] px-2 py-0.5 text-xs text-[var(--nr-secondary)]">
                         {tile.dotColor && (
                           <span
                             className="h-1.5 w-1.5 rounded-full"

@@ -30,6 +30,7 @@ from .dispatch_service import (
 )
 from .fare_service import estimate_category_fare, haversine_km
 from .location_service import get_route
+from .notification_service import create_notification, notify_eligible_drivers_for_request
 from .service_area import validate_trip_service_area
 
 
@@ -180,6 +181,30 @@ def create_booking(
             if attempt == 4:
                 raise APIError("Could not allocate a unique booking code. Please retry.", 500, "BOOKING_CODE_COLLISION")
             booking_doc["booking_code"] = _generate_booking_code()
+
+    if trip_type == TRIP_TYPE_STANDARD:
+        create_notification(
+            passenger_id,
+            "passenger",
+            "ride_requested",
+            f"Ride {booking_doc['booking_code']} requested",
+            f"Looking for an eligible {category} driver near {pickup['address']}.",
+            event_key=f"ride:{booking_doc['_id']}:requested",
+            entity_type="ride",
+            entity_id=booking_doc["_id"],
+            link_path=f"/ride/active/{booking_doc['_id']}",
+        )
+        notify_eligible_drivers_for_request(
+            category=category,
+            pickup_lat=pickup["lat"],
+            pickup_lng=pickup["lng"],
+            notif_type="ride_request_nearby",
+            title=f"New {category} ride request",
+            body=f"{booking_doc['booking_code']}: {pickup['address']} to {destination['address']}.",
+            entity_type="ride",
+            entity_id=booking_doc["_id"],
+            link_path="/driver",
+        )
     return _hydrate_booking(booking_doc, "passenger")
 
 
@@ -354,6 +379,19 @@ def driver_accept_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
             409,
             "DRIVER_BUSY",
         )
+    # Prevent a driver serving an active parcel delivery from accepting a passenger ride
+    existing_parcel = store.parcels.find_one(
+        {
+            "assigned_driver_id": driver_id,
+            "status": {"$in": ["accepted", "picked_up", "in_transit"]},
+        }
+    )
+    if existing_parcel:
+        raise APIError(
+            "Complete or cancel your active parcel delivery before accepting a passenger ride.",
+            409,
+            "DRIVER_BUSY",
+        )
 
     # Server-side revalidation: online, matching category, fresh verified GPS, and <= 10 km radius
     if driver_id in booking.get("rejected_driver_ids", []):
@@ -442,6 +480,17 @@ def driver_accept_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
             409,
             "INVALID_STATE_TRANSITION",
         )
+    create_notification(
+        updated["passenger_id"],
+        "passenger",
+        "driver_accepted",
+        f"Driver accepted {updated['booking_code']}",
+        f"{driver['name']} ({driver.get('vehicle_model', '')} · {driver.get('vehicle_plate', '')}) accepted your ride.",
+        event_key=f"ride:{booking_id}:accepted",
+        entity_type="ride",
+        entity_id=booking_id,
+        link_path=f"/ride/active/{booking_id}",
+    )
     return _hydrate_booking(updated, "driver")
 
 
@@ -554,6 +603,17 @@ def driver_start_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
             409,
             "INVALID_STATE_TRANSITION",
         )
+    create_notification(
+        updated["passenger_id"],
+        "passenger",
+        "ride_started",
+        f"Ride {updated['booking_code']} started",
+        f"Heading toward {updated['destination']['address']}.",
+        event_key=f"ride:{booking_id}:started",
+        entity_type="ride",
+        entity_id=booking_id,
+        link_path=f"/ride/active/{booking_id}",
+    )
     return _hydrate_booking(updated, "driver")
 
 
@@ -633,6 +693,17 @@ def driver_complete_booking(booking_id: str, driver_id: str) -> Dict[str, Any]:
         # Already recorded; never double-credit driver earnings
         pass
 
+    create_notification(
+        updated["passenger_id"],
+        "passenger",
+        "ride_completed",
+        f"Ride {updated['booking_code']} completed",
+        f"Arrived at {updated['destination']['address']}. Final fare estimate: INR {final_fare}.",
+        event_key=f"ride:{booking_id}:completed",
+        entity_type="ride",
+        entity_id=booking_id,
+        link_path="/activity",
+    )
     return _hydrate_booking(updated, "driver")
 
 
@@ -669,4 +740,161 @@ def cancel_booking(booking_id: str, user_id: str, role: str, reason: Optional[st
             409,
             "INVALID_STATE_TRANSITION",
         )
+    create_notification(
+        updated["passenger_id"],
+        "passenger",
+        "ride_cancelled",
+        f"Ride {updated['booking_code']} cancelled",
+        clean_reason,
+        event_key=f"ride:{booking_id}:cancelled:passenger",
+        entity_type="ride",
+        entity_id=booking_id,
+        link_path="/activity",
+    )
+    if updated.get("assigned_driver_id"):
+        create_notification(
+            updated["assigned_driver_id"],
+            "driver",
+            "ride_cancelled",
+            f"Ride {updated['booking_code']} cancelled",
+            clean_reason,
+            event_key=f"ride:{booking_id}:cancelled:driver",
+            entity_type="ride",
+            entity_id=booking_id,
+            link_path="/driver",
+        )
     return _hydrate_booking(updated, role)
+
+
+def request_early_dropoff(booking_id: str, passenger_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Create an authenticated early drop-off request for an in-progress ride.
+    Preserves the original destination until the assigned driver explicitly accepts.
+    """
+    store = get_store()
+    booking = store.bookings.find_one({"_id": booking_id})
+    if not booking:
+        raise APIError("Booking not found.", 404, "BOOKING_NOT_FOUND")
+    if booking["passenger_id"] != passenger_id:
+        raise APIError("You do not have access to this booking.", 403, "FORBIDDEN")
+    if booking["status"] != STATUS_IN_PROGRESS:
+        raise APIError(
+            "Early drop-off can only be requested while a ride is in progress.",
+            409,
+            "INVALID_STATE_TRANSITION",
+        )
+    existing_req = booking.get("early_dropoff_request")
+    if isinstance(existing_req, dict) and existing_req.get("status") == "pending":
+        raise APIError(
+            "An early drop-off request is already awaiting driver response.",
+            409,
+            "REQUEST_ALREADY_PENDING",
+        )
+
+    loc = validate_location_obj(data.get("location"), "Early drop-off location")
+    validate_trip_service_area(booking["pickup"], loc)
+    if haversine_km(booking["pickup"]["lat"], booking["pickup"]["lng"], loc["lat"], loc["lng"]) < 0.05:
+        raise APIError(
+            "Choose an early drop-off location away from your pickup point.",
+            400,
+            "SAME_LOCATION",
+        )
+
+    note = str(data.get("note") or "").strip()[:180]
+    now = utc_now_iso()
+    req_obj = {
+        "status": "pending",
+        "location": loc,
+        "note": note,
+        "requested_at": now,
+        "resolved_at": None,
+    }
+    updated = store.bookings.update_one(
+        {"_id": booking_id, "status": STATUS_IN_PROGRESS},
+        {
+            "$set": {"early_dropoff_request": req_obj, "updated_at": now},
+            "$push": {
+                "status_history": _append_history_entry(
+                    STATUS_IN_PROGRESS,
+                    f"Passenger requested early drop-off at {loc['address']} (pending driver response).",
+                )
+            },
+        },
+    )
+    if not updated:
+        raise APIError("Ride status changed; unable to send request.", 409, "INVALID_STATE_TRANSITION")
+
+    if updated.get("assigned_driver_id"):
+        create_notification(
+            updated["assigned_driver_id"],
+            "driver",
+            "early_dropoff_requested",
+            f"Early drop-off request ({updated['booking_code']})",
+            f"Passenger asked to end the ride earlier at {loc['address']}.",
+            event_key=f"ride:{booking_id}:early_dropoff_req:{now}",
+            entity_type="ride",
+            entity_id=booking_id,
+            link_path="/driver",
+        )
+    return _hydrate_booking(updated, "passenger")
+
+
+def respond_early_dropoff(booking_id: str, driver_id: str, decision: str) -> Dict[str, Any]:
+    """Assigned driver explicitly accepts or declines an early drop-off request."""
+    store = get_store()
+    booking = store.bookings.find_one({"_id": booking_id})
+    if not booking:
+        raise APIError("Booking not found.", 404, "BOOKING_NOT_FOUND")
+    if booking.get("assigned_driver_id") != driver_id:
+        raise APIError("You are not assigned to this booking.", 403, "FORBIDDEN")
+    if booking["status"] != STATUS_IN_PROGRESS:
+        raise APIError("Early drop-off responses are allowed only during an active ride.", 409, "INVALID_STATE_TRANSITION")
+
+    req_obj = booking.get("early_dropoff_request")
+    if not isinstance(req_obj, dict) or req_obj.get("status") != "pending":
+        raise APIError("No pending early drop-off request for this ride.", 409, "NO_PENDING_REQUEST")
+
+    clean_decision = str(decision or "").strip().lower()
+    if clean_decision not in ("accept", "decline"):
+        raise APIError("Decision must be 'accept' or 'decline'.", 400, "INVALID_DECISION")
+
+    now = utc_now_iso()
+    new_req = dict(req_obj)
+    new_req["status"] = "accepted" if clean_decision == "accept" else "declined"
+    new_req["resolved_at"] = now
+
+    set_fields: Dict[str, Any] = {"early_dropoff_request": new_req, "updated_at": now}
+    if clean_decision == "accept":
+        if not booking.get("original_destination"):
+            set_fields["original_destination"] = booking["destination"]
+        set_fields["destination"] = req_obj["location"]
+        new_req["fare_recalculated"] = False
+        hist_note = (
+            f"Driver accepted early drop-off at {req_obj['location']['address']}. "
+            "Original fare/distance estimates are retained and are not automatically recalculated."
+        )
+    else:
+        hist_note = "Driver declined early drop-off; original destination remains unchanged."
+
+    updated = store.bookings.update_one(
+        {"_id": booking_id, "status": STATUS_IN_PROGRESS, "assigned_driver_id": driver_id},
+        {
+            "$set": set_fields,
+            "$push": {"status_history": _append_history_entry(STATUS_IN_PROGRESS, hist_note)},
+        },
+    )
+    if not updated:
+        raise APIError("Ride status changed while responding.", 409, "INVALID_STATE_TRANSITION")
+
+    create_notification(
+        updated["passenger_id"],
+        "passenger",
+        f"early_dropoff_{new_req['status']}",
+        f"Early drop-off {new_req['status']} ({updated['booking_code']})",
+        hist_note,
+        event_key=f"ride:{booking_id}:early_dropoff_res:{new_req['status']}:{req_obj.get('requested_at', now)}",
+        entity_type="ride",
+        entity_id=booking_id,
+        link_path=f"/ride/active/{booking_id}",
+    )
+    return _hydrate_booking(updated, "driver")

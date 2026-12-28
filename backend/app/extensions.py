@@ -132,6 +132,40 @@ def ensure_indexes(db) -> None:
         name="idx_ride_reviews_passenger_created",
     )
 
+    # Persistent Notification Centre (idempotent per event_key)
+    db.notifications.create_index(
+        [("event_key", ASCENDING)],
+        unique=True,
+        name="uniq_notifications_event_key",
+    )
+    db.notifications.create_index(
+        [("user_id", ASCENDING), ("role", ASCENDING), ("created_at", DESCENDING)],
+        name="idx_notifications_user_role_created",
+    )
+    db.notifications.create_index(
+        [("user_id", ASCENDING), ("role", ASCENDING), ("is_read", ASCENDING)],
+        name="idx_notifications_user_role_read",
+    )
+
+    # Parcel Delivery Service
+    db.parcels.create_index(
+        [("parcel_code", ASCENDING)],
+        unique=True,
+        name="uniq_parcels_code",
+    )
+    db.parcels.create_index(
+        [("passenger_id", ASCENDING), ("created_at", DESCENDING)],
+        name="idx_parcels_passenger_created",
+    )
+    db.parcels.create_index(
+        [("assigned_driver_id", ASCENDING), ("status", ASCENDING)],
+        name="idx_parcels_driver_status",
+    )
+    db.parcels.create_index(
+        [("status", ASCENDING), ("created_at", ASCENDING)],
+        name="idx_parcels_status_created",
+    )
+
 
 def init_datastore(config) -> DataStore:
     global _store, _mongo_client
@@ -161,6 +195,8 @@ def init_datastore(config) -> DataStore:
             ai_messages=MongoCollectionRepository(db.ai_messages),
             ai_preferences=MongoCollectionRepository(db.ai_preferences),
             ride_reviews=MongoCollectionRepository(db.ride_reviews),
+            notifications=MongoCollectionRepository(db.notifications),
+            parcels=MongoCollectionRepository(db.parcels),
             database_name=db_name,
             indexes_ready=True,
         )
@@ -201,6 +237,8 @@ def init_datastore(config) -> DataStore:
             ai_messages=InMemoryCollectionRepository(),
             ai_preferences=InMemoryCollectionRepository(unique_fields=("passenger_id",)),
             ride_reviews=InMemoryCollectionRepository(unique_fields=("booking_id",)),
+            notifications=InMemoryCollectionRepository(unique_fields=("event_key",)),
+            parcels=InMemoryCollectionRepository(unique_fields=("parcel_code",)),
             reason=f"MongoDB unreachable: {safe_exc}",
             database_name=None,
             indexes_ready=False,

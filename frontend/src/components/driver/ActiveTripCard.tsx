@@ -8,6 +8,8 @@ import {
   XCircle,
 } from 'lucide-react'
 import type { Booking, RouteInfo } from '../../types'
+import { rideApi } from '../../services/rideApi'
+import { useToast } from '../../context/ToastContext'
 import {
   buildNavigateUrl,
   formatCurrency,
@@ -33,6 +35,7 @@ export function ActiveTripCard({
   onComplete,
   onCancel,
   busyAction,
+  onEarlyDropoffResolved,
 }: {
   booking: Booking
   route?: RouteInfo | null
@@ -41,9 +44,30 @@ export function ActiveTripCard({
   onComplete: () => void
   onCancel: () => void
   busyAction: 'start' | 'complete' | 'cancel' | null
+  onEarlyDropoffResolved?: () => void
 }) {
+  const { showToast } = useToast()
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false)
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false)
+  const [dropBusy, setDropBusy] = useState<'accept' | 'decline' | null>(null)
+
+  const handleEarlyDropoffDecision = async (decision: 'accept' | 'decline') => {
+    setDropBusy(decision)
+    try {
+      await rideApi.respondEarlyDropoff(booking.id, decision)
+      showToast(
+        decision === 'accept'
+          ? 'Early drop-off accepted. Destination updated.'
+          : 'Early drop-off declined. Original destination kept.',
+        'info'
+      )
+      onEarlyDropoffResolved?.()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to respond to request.', 'error')
+    } finally {
+      setDropBusy(null)
+    }
+  }
 
   const leg = getLegContext(booking.trip_type)
   const isBeforeStart = booking.status === 'accepted'
@@ -146,6 +170,48 @@ export function ActiveTripCard({
             {leg.nextStepNote}
           </p>
         )}
+
+        {/* Pending Early Drop-off Request from Passenger */}
+        {booking.status === 'in_progress' &&
+          booking.early_dropoff_request?.status === 'pending' && (
+            <div className="mt-4 rounded-xl border border-[#e5a93b]/35 bg-[#e5a93b]/10 p-3.5 text-xs">
+              <p className="font-medium text-[var(--nr-text)]">Early drop-off requested</p>
+              <p className="mt-1 text-[var(--nr-secondary)]">
+                Proposed stop:{' '}
+                <span className="font-medium text-[var(--nr-text)]">
+                  {booking.early_dropoff_request.location.address}
+                </span>
+              </p>
+              {booking.early_dropoff_request.note && (
+                <p className="mt-0.5 text-[var(--nr-muted)]">
+                  Note: {booking.early_dropoff_request.note}
+                </p>
+              )}
+              <p className="mt-1.5 text-[var(--nr-muted)]">
+                Accepting updates the drop-off stop while keeping the trip in progress. Original fare/distance estimates are not automatically recalculated.
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={dropBusy === 'decline'}
+                  disabled={dropBusy !== null}
+                  onClick={() => void handleEarlyDropoffDecision('decline')}
+                >
+                  Decline
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={dropBusy === 'accept'}
+                  disabled={dropBusy !== null}
+                  onClick={() => void handleEarlyDropoffDecision('accept')}
+                >
+                  Accept stop
+                </Button>
+              </div>
+            </div>
+          )}
 
         {/* Passenger & Fare */}
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--nr-border)] pt-4">
